@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LiteParse - Browser PDF Parser</title>
+  <title>pdfocr - Browser PDF Parser</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -328,21 +328,13 @@
 </head>
 <body>
   <header>
-    <!-- LlamaIndex icon (gradient llama in rounded square) -->
-    <svg viewBox="94 94 94.05 94.05" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M173.05 94H109C100.716 94 94 100.716 94 109V173.05C94 181.334 100.716 188.05 109 188.05H173.05C181.334 188.05 188.05 181.334 188.05 173.05V109C188.05 100.716 181.334 94 173.05 94Z" fill="black"/>
-      <path d="M165.48 175.22C165.48 175.22 169.63 168.31 159.92 163.36C159.92 163.36 161.8 170.75 157.4 177.6H152.88C152.88 177.6 152.68 176.16 154.59 175.43C158.59 173.89 158.75 167.32 157.58 166.53C154.01 164.13 152.6 162.08 153.52 156.86C153.52 156.86 147.34 159.12 139.66 158.15C139.26 158.1 138.87 158.29 138.67 158.64C138.26 159.35 137.43 160.63 136.06 162.11C136.06 162.11 135.71 166.2 134.79 169.11C134.79 169.11 135.14 174.09 133.88 177.59H128.48C128.48 177.59 128.54 175.42 131.14 175.14C134.32 174.8 130.57 164.91 130.57 164.91C130.57 164.91 130.41 170.3 127.17 177.57H123.04C123.04 177.57 123.04 175.47 125.14 174.95C128.55 174.1 127.03 167.96 126.48 164.55C125.93 161.13 125.16 154.74 122.37 151.19C119.58 147.64 118.16 147.67 117.99 141.15C117.99 141.15 115.62 137.41 116.47 132.48C116.47 132.48 114.7 126.56 117.36 117.81C117.36 117.81 111.07 116.53 110.95 114.97C110.82 113.41 111.29 111.64 112.97 111.49C114.65 111.34 117.11 111.09 117.12 109.32C117.12 107.55 114.98 105.2 116.31 104.51C117.55 103.86 118.99 108.05 119.94 107.39C120.56 106.96 118.25 104.7 119.76 105.01C120.38 105.14 125.64 106.88 127.42 116.06C129.2 125.24 128.46 131.37 131.03 131.37C133.6 131.37 145.35 130.94 152.21 132.62C159.07 134.3 159.35 136.93 162.36 136.17C165.37 135.41 168.83 133.59 170.79 140.26C172.52 146.13 167.66 145.39 167.66 147.23C167.66 149.07 167.01 151.92 167.75 153.66C168.49 155.4 168.08 159.6 168.73 161.98C169.38 164.36 170.16 166.52 168.69 169.59C168.69 169.59 169.41 174.76 167.79 177.6H163.89C163.89 177.6 163.61 175.98 165.51 175.22H165.48Z" fill="url(#icon-grad)"/>
-      <defs>
-        <linearGradient id="icon-grad" x1="108.11" y1="106.46" x2="164.85" y2="182.26" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#37D7FA"/>
-          <stop offset="0.4" stop-color="#4B72FE"/>
-          <stop offset="0.68" stop-color="#FF8DF2"/>
-          <stop offset="1" stop-color="#FF8705"/>
-        </linearGradient>
-      </defs>
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="pdfocr">
+      <rect width="64" height="64" rx="12" fill="#4B72FE"/>
+      <path d="M19 12h18l10 10v30H19V12Z" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M37 12v12h10M25 33h16M25 40h16M25 47h10" stroke="white" stroke-width="3"/>
     </svg>
     <div class="divider"></div>
-    <h1>LiteParse</h1>
+    <h1>pdfocr</h1>
     <span class="badge">WASM</span>
   </header>
   <div class="accent-line"></div>
@@ -354,8 +346,8 @@
     </div>
 
     <div class="install-bar">
-      <code><span class="prompt">$</span> npm install <strong>@llamaindex/liteparse-wasm</strong></code>
-      <button onclick="navigator.clipboard.writeText('npm install @llamaindex/liteparse-wasm')" title="Copy">&#x2398;</button>
+      <code><span class="prompt">$</span> npm install <strong>pdfocr-wasm</strong></code>
+      <button onclick="navigator.clipboard.writeText('npm install pdfocr-wasm')" title="Copy">&#x2398;</button>
     </div>
 
     <div class="drop-zone" id="drop-zone">
@@ -386,13 +378,13 @@
 
     <div class="code-section">
       <h3>Usage</h3>
-      <pre class="code-block"><span class="kw">import</span> <span class="const">init</span>, { <span class="const">LiteParse</span> } <span class="kw">from</span> <span class="str">"@llamaindex/liteparse-wasm"</span>;
+      <pre class="code-block"><span class="kw">import</span> <span class="const">init</span>, { <span class="const">PdfOcr</span> } <span class="kw">from</span> <span class="str">"pdfocr-wasm"</span>;
 
 <span class="cmt">// Initialize the WASM module</span>
 <span class="kw">await</span> <span class="fn">init</span>();
 
 <span class="cmt">// Create a parser instance (markdown output)</span>
-<span class="kw">const</span> <span class="const">parser</span> = <span class="kw">new</span> <span class="fn">LiteParse</span>({ <span class="const">outputFormat</span>: <span class="str">"markdown"</span> });
+<span class="kw">const</span> <span class="const">parser</span> = <span class="kw">new</span> <span class="fn">PdfOcr</span>({ <span class="const">outputFormat</span>: <span class="str">"markdown"</span> });
 
 <span class="cmt">// Parse PDF bytes (Uint8Array from File, fetch, etc.)</span>
 <span class="kw">const</span> <span class="const">bytes</span> = <span class="kw">new</span> <span class="fn">Uint8Array</span>(<span class="kw">await</span> file.<span class="fn">arrayBuffer</span>());
@@ -404,11 +396,11 @@ console.<span class="fn">log</span>(<span class="const">result</span>.pages[<spa
   </main>
 
   <footer>
-    <a href="https://github.com/run-llama/liteparse">GitHub</a>
+    <a href="https://github.com/pujahalder34675-creator/pdfocr">GitHub</a>
     &nbsp;&middot;&nbsp;
-    <a href="https://www.npmjs.com/package/@llamaindex/liteparse-wasm">npm</a>
+    <a href="https://www.npmjs.com/package/pdfocr-wasm">npm</a>
     &nbsp;&middot;&nbsp;
-    Built by <a href="https://www.llamaindex.ai">LlamaIndex</a>
+    Based on work by <a href="https://www.llamaindex.ai">LlamaIndex</a>
   </footer>
 
   <script type="module">
@@ -431,18 +423,18 @@ console.<span class="fn">log</span>(<span class="const">result</span>.pages[<spa
       status.className = type || "";
     }
 
-    // --- Load WASM from CDN ---
+    // --- Load the locally built WASM package ---
     setStatus("Loading WASM module...", "loading");
 
-    let LiteParse;
+    let PdfOcr;
     try {
       const mod = await import(
-        "https://cdn.jsdelivr.net/npm/@llamaindex/liteparse-wasm@2.4/pkg/liteparse_wasm.js"
+        "./pkg/pdfocr_wasm.js"
       );
       await mod.default(
-        "https://cdn.jsdelivr.net/npm/@llamaindex/liteparse-wasm@2.4/pkg/liteparse_wasm_bg.wasm"
+        { module_or_path: new URL("./pkg/pdfocr_wasm_bg.wasm", import.meta.url) }
       );
-      LiteParse = mod.LiteParse;
+      PdfOcr = mod.PdfOcr;
       setStatus("Ready. Drop a PDF to parse.", "success");
     } catch (err) {
       setStatus("Failed to load WASM module: " + err.message, "error");
@@ -477,7 +469,7 @@ console.<span class="fn">log</span>(<span class="const">result</span>.pages[<spa
 
     // --- Load a file (store bytes, then render the selected format) ---
     async function parseFile(file) {
-      if (!LiteParse) {
+      if (!PdfOcr) {
         setStatus("WASM module not loaded yet.", "error");
         return;
       }
@@ -492,15 +484,19 @@ console.<span class="fn">log</span>(<span class="const">result</span>.pages[<spa
     async function parseAs(format) {
       if (resultCache[format]) return resultCache[format];
       const t0 = performance.now();
-      const parser = new LiteParse({
+      const parser = new PdfOcr({
         ocrEnabled: false,
         outputFormat: format,
         quiet: true,
       });
-      const result = await parser.parse(currentFile);
-      const elapsed = (performance.now() - t0) / 1000;
-      resultCache[format] = { result, elapsed };
-      return resultCache[format];
+      try {
+        const result = await parser.parse(currentFile);
+        const elapsed = (performance.now() - t0) / 1000;
+        resultCache[format] = { result, elapsed };
+        return resultCache[format];
+      } finally {
+        parser.free();
+      }
     }
 
     // --- Render output for the selected format ---

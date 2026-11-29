@@ -17,7 +17,7 @@ DATASET_DIR="${1:-$REPO_ROOT/dataset}"
 DOCUMENTS_DIR="$DATASET_DIR/data"
 METADATA_FILE="$DATASET_DIR/metadata.jsonl"
 
-PDFOCR_BIN="$REPO_ROOT/target/release/pdfocr"
+PDFOCR_BIN="${PDFOCR_BIN:-$REPO_ROOT/target/release/pdfocr}"
 if [ ! -x "$PDFOCR_BIN" ]; then
   echo "ERROR: pdfocr binary not found at $PDFOCR_BIN. Run 'cargo build --release' first."
   exit 2
@@ -34,7 +34,12 @@ if [ ! -f "$METADATA_FILE" ]; then
   exit 2
 fi
 
-ENTRY_COUNT=$(wc -l < "$METADATA_FILE" | tr -d ' ')
+if ! jq -e -s 'length > 0 and all(.[]; type == "object" and (.document | type == "string") and (.page | type == "number") and (.output_text | type == "string"))' "$METADATA_FILE" >/dev/null; then
+  echo "ERROR: metadata.jsonl is empty, malformed, or has invalid entries" >&2
+  exit 2
+fi
+
+ENTRY_COUNT=$(jq -s 'length' "$METADATA_FILE")
 echo "Loaded $ENTRY_COUNT expected entries"
 echo
 
@@ -65,7 +70,7 @@ while IFS= read -r document; do
       DIFF_OUTPUT+="[REMOVED] $document (page $PAGE)"$'\n\n'
       REMOVED_COUNT=$((REMOVED_COUNT + 1))
       DIFF_COUNT=$((DIFF_COUNT + 1))
-    done < <(jq -c "select(.document == \"$document\")" "$METADATA_FILE")
+    done < <(jq -c --arg document "$document" 'select(.document == $document)' "$METADATA_FILE")
     continue
   fi
 
@@ -124,10 +129,10 @@ while IFS= read -r document; do
         CHANGED_COUNT=$((CHANGED_COUNT + 1))
         DIFF_COUNT=$((DIFF_COUNT + 1))
       fi
-    done < <(jq -c "select(.document == \"$document\")" "$METADATA_FILE")
+    done < <(jq -c --arg document "$document" 'select(.document == $document)' "$METADATA_FILE")
 
     # Check for new pages not in expected dataset
-    EXPECTED_PAGES=$(jq -r "select(.document == \"$document\") | .page" "$METADATA_FILE" | sort -n)
+    EXPECTED_PAGES=$(jq -r --arg document "$document" 'select(.document == $document) | .page' "$METADATA_FILE" | sort -n)
     ACTUAL_PAGES=$(echo "$CURRENT_JSON" | jq -r '.pages[].page' | sort -n)
 
     while IFS= read -r page; do
@@ -144,7 +149,7 @@ while IFS= read -r document; do
     echo "  ERROR: $PARSE_ERROR"
 
     # Check if error was expected
-    HAS_ERROR_ENTRY=$(jq -r "select(.document == \"$document\") | .output_json.error // false" "$METADATA_FILE" | head -1)
+    HAS_ERROR_ENTRY=$(jq -r --arg document "$document" 'select(.document == $document) | .output_json.error // false' "$METADATA_FILE" | head -1)
     if [ "$HAS_ERROR_ENTRY" != "true" ]; then
       DIFF_OUTPUT+="[CHANGED] $document (page 0)"$'\n'
       DIFF_OUTPUT+="  Expected: successful parse"$'\n'

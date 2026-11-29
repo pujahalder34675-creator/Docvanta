@@ -79,3 +79,6 @@ docs/src/content/docs/pdfocr/.api-tmp/
 packages/rust/target/
 packages/rust/vendor/
 target/
+
+# Generated Python installation metadata
+*.egg-info/

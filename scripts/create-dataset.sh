@@ -32,7 +32,7 @@ if [ "$RESOLVED_SOURCE" = "$RESOLVED_DOCUMENTS" ]; then
   SKIP_COPY=true
 fi
 
-PDFOCR_BIN="$REPO_ROOT/target/release/pdfocr"
+PDFOCR_BIN="${PDFOCR_BIN:-$REPO_ROOT/target/release/pdfocr}"
 if [ ! -x "$PDFOCR_BIN" ]; then
   echo "ERROR: pdfocr binary not found at $PDFOCR_BIN. Run 'cargo build --release' first."
   exit 1

@@ -192,7 +192,7 @@ if 'olmocr' in BENCHES:
     order=[e for e in ['liteparse','liteparse_tesseract','liteparse_paddle','markitdown','opendataloader','pdf_inspector'] if e in data]
     if order:
         hdr=['Engine','Overall']+cats
-        rows=[[e]+[data[e]['Overall']]+[data[e][c] for c in cats] for e in order]
+        rows=[[e.replace('liteparse', 'pdfocr')]+[data[e]['Overall']]+[data[e][c] for c in cats] for e in order]
         print("## olmOCR-bench (% pass)\n"); print(table(rows,hdr)); print()
 
 # --- opendataloader: read evaluation.json ---
@@ -202,7 +202,7 @@ if 'opendataloader' in BENCHES:
         f=f"{ROOT}/opendataloader-bench/prediction/{e}/evaluation.json"
         if not os.path.exists(f): continue
         s=json.load(open(f))['metrics']['score']
-        rows.append([e,'%.4f'%s['overall_mean'],'%.4f'%s['nid_mean'],'%.4f'%s['teds_mean'],'%.4f'%s['mhs_mean']])
+        rows.append([e.replace('liteparse', 'pdfocr'),'%.4f'%s['overall_mean'],'%.4f'%s['nid_mean'],'%.4f'%s['teds_mean'],'%.4f'%s['mhs_mean']])
     if rows:
         print("## opendataloader-bench\n")
         print(table(rows,['Engine','Overall','NID','TEDS','MHS']))

@@ -1,24 +1,47 @@
-# @llamaindex/liteparse-wasm
+# pdfocr-wasm
 
-Browser/WebAssembly build of [LiteParse](https://github.com/run-llama/liteparse) — a fast, lightweight PDF parser with spatial text extraction.
+Browser/WebAssembly build of [pdfocr](https://github.com/pujahalder34675-creator/pdfocr) — a fast, lightweight PDF parser with spatial text extraction.
 
 This package runs entirely in the browser. No server, no cloud calls.
+
+## Build from source
+
+From the repository root, install the Rust `wasm32-unknown-unknown` target and
+`wasm-pack`, then run `cd packages/wasm && npm run build`. The web package is
+written to `packages/wasm/pkg`. The demo serves this locally built package from
+`wasm-demo-site/pkg`, populated by the Pages build, so it uses the same exports
+as the source revision instead of a separately published CDN version.
+
+For browser validation, install Playwright in the repository root and its
+Chromium runtime, then run `npm run test:demo` in `packages/wasm`. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an existing Chromium installation.
+
+After building, `npm run test:targets` regenerates web, Node.js and bundler glue
+from the compiled Rust WASM, patches each target, and parses a real PDF with
+spatial text items. It also checks repeatable postprocessing. The command uses
+a matching `wasm-bindgen` on PATH or in wasm-pack's cache; `WASM_BINDGEN` can
+select it explicitly. Bundler validation uses Node's experimental WASM module
+loader to exercise the same static import graph used by bundlers.
+
+`npm run build:nodejs` provides CommonJS glue; `npm run build:bundler` provides
+static WASM imports. Both include the same WASI compatibility shims as the web
+build. Select the target appropriate to your application's loader.
 
 ## Install
 
 ```sh
-npm install @llamaindex/liteparse-wasm
+npm install pdfocr-wasm
 ```
 
 ## Quick start
 
 ```ts
-import init, { LiteParse } from "@llamaindex/liteparse-wasm";
+import init, { PdfOcr } from "pdfocr-wasm";
 
 // Load the wasm module (point at the file shipped with the package).
 await init();
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: false, // OCR requires a JS-side engine (see below)
   outputFormat: "json",
 });
@@ -53,7 +76,7 @@ with a `needsOcr` verdict and the signals behind it — useful for routing docum
 deciding whether the JS-side OCR engine is worth wiring up.
 
 ```ts
-const parser = new LiteParse({ ocrEnabled: false });
+const parser = new PdfOcr({ ocrEnabled: false });
 const bytes = new Uint8Array(await file.arrayBuffer());
 const pages = await parser.isComplex(bytes);
 
@@ -100,7 +123,7 @@ To use OCR, set `ocrEnabled: true` and supply an `ocrEngine` object with a
 `recognize` method. Supplying `ocrEngine` alone does not enable OCR.
 
 ```ts
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,
   ocrLanguage: "eng",
   // Use more than 1 only if the engine supports concurrent jobs.
@@ -123,8 +146,8 @@ const parser = new LiteParse({
 });
 ```
 
-LiteParse keeps at most `numWorkers` calls to `recognize` active. When one call
-finishes, LiteParse prepares and starts the next page without waiting for the
+PdfOcr keeps at most `numWorkers` calls to `recognize` active. When one call
+finishes, PdfOcr prepares and starts the next page without waiting for the
 other calls. An OCR engine can send the calls to a Web Worker pool or to
 concurrent HTTP requests. Results stay assigned to their source pages when
 jobs finish out of order. Active calls can keep up to `numWorkers` rendered
@@ -138,20 +161,20 @@ already started can continue.
 
 ### Built-in OCR: ocria-nano
 
-ocria-nano, LiteParse's own OCR models, also runs inside the WASM build: the
+ocria-nano, PdfOcr's own OCR models, also runs inside the WASM build: the
 same detector, script router and recognizers as the native CLI, executed in
 WebAssembly (no server, no ONNX Runtime). Optionally it also runs LayoutNet,
-LiteParse's learned table and layout model. The models are downloaded on first
+PdfOcr's learned table and layout model. The models are downloaded on first
 use; load them once and share the handle.
 
 ```ts
-import init, { LiteParse, OcriaNano } from "@llamaindex/liteparse-wasm";
+import init, { PdfOcr, OcriaNano } from "pdfocr-wasm";
 await init();
 
 // Downloads this release's model files from Hugging Face and checks their sha256.
 const ocria = await OcriaNano.fromUrl();
 
-const parser = LiteParse.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown" }, ocria);
+const parser = PdfOcr.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown" }, ocria);
 const result = await parser.parse(pdfBytes);
 ```
 
@@ -183,7 +206,7 @@ name in the model repository (`det.onnx`, `det.meta.json`, `router.onnx`,
 
 Notes:
 
-- The ocria-nano models are licensed separately from LiteParse (see the
+- The ocria-nano models are licensed separately from PdfOcr (see the
   `LICENSE` in the model repository); using them is opt-in.
 - Output matches the native CLI on clean pages. On very noisy scans a few
   characters can differ: the Latin recognizer is int8-quantized, and WASM
@@ -195,15 +218,15 @@ Notes:
 
 ### Receive OCR pages before parsing ends
 
-With `onOcrPage`, LiteParse merges each completed OCR result into its page on
+With `onOcrPage`, PdfOcr merges each completed OCR result into its page on
 the caller thread. Set it to receive that page's text and boxes before parsing
 finishes:
 
 ```typescript
-import type { ParsedPage } from "@llamaindex/liteparse-wasm";
+import type { ParsedPage } from "pdfocr-wasm";
 
 const previews = new Map<number, ParsedPage>();
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,
   ocrEngine,
   numWorkers: 4,
@@ -232,14 +255,14 @@ Previews are not memory-bounded streaming; the parser still retains the whole
 document for final assembly.
 
 Callbacks run synchronously on the caller thread. Their return values are
-ignored; LiteParse does not await them. A synchronous exception rejects
+ignored; PdfOcr does not await them. A synchronous exception rejects
 `parse()`. A rejected Promise returned by an async callback does not reject
 `parse()`; handle that rejection in the application.
 A later parse error can also invalidate earlier previews. The caller must
 handle rejection and manage its own OCR worker pool. The callback applies to
 `parse()` only, not to `ParseSession.nextBatch()`.
 
-Without a callback, LiteParse retains the existing final merge path and does
+Without a callback, PdfOcr retains the existing final merge path and does
 not create or serialize preview pages. With a callback, successful pages merge
 as they finish, while the failure check still considers all OCR calls together.
 One failed page does not reject an otherwise successful OCR run.

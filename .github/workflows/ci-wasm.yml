@@ -106,6 +106,10 @@ jobs:
         working-directory: packages/wasm
         run: npm run build
 
+      - name: Test web, Node.js and bundler target integration
+        working-directory: packages/wasm
+        run: npm run test:targets
+
       - name: Verify output
         run: |
           test -f packages/wasm/pkg/pdfocr_wasm_bg.wasm
@@ -147,6 +151,9 @@ jobs:
 
       - name: Run browser parse test
         run: node scripts/browser-compat/wasm-test.mjs
+
+      - name: Run the demo upload and resource cleanup tests
+        run: node packages/wasm/scripts/test-demo.mjs
 
   edge-test:
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 //! Runtime loading of the pdfium shared library via `libloading`.
 //!
 //! On non-wasm targets, pdfium is loaded at runtime instead of being linked
-//! at compile time. This avoids rpath issues when `liteparse` is used as a
+//! at compile time. This avoids rpath issues when `pdfocr` is used as a
 //! library dependency in other Rust projects.
 
 use std::path::{Path, PathBuf};

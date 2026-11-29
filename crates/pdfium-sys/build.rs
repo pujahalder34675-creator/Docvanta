@@ -39,6 +39,9 @@ const DOWNLOAD_FIRST_BACKOFF_SECS: u64 = 2;
 const DOWNLOAD_MAX_BYTES: u64 = 256 * 1024 * 1024;
 
 fn main() {
+    for variable in ["PDFIUM_LIB_PATH", "PDFIUM_INCLUDE_PATH", "XDG_CACHE_HOME"] {
+        println!("cargo:rerun-if-env-changed={variable}");
+    }
     let (lib_dir, include_dir) = resolve_pdfium_dirs();
 
     let lib_dir = lib_dir.canonicalize().unwrap_or_else(|e| {
@@ -81,7 +84,7 @@ fn main() {
         // NOTE: libsetjmp.a's single object also redefines the __wasm_setjmp/
         // __wasm_longjmp helpers that Rust's own codegen emits. The
         // --allow-multiple-definition link-arg needed to tolerate that lives in
-        // the final cdylib's build script (crates/liteparse-wasm/build.rs),
+        // the final cdylib's build script (crates/pdfocr-wasm/build.rs),
         // because rustc-link-arg does not propagate to dependent crates.
         if lib_dir.join("libsetjmp.a").exists() {
             println!("cargo:rustc-link-lib=static=setjmp");
@@ -276,7 +279,17 @@ fn download_with_retries(url: &str, expected_sha256: &str) -> Vec<u8> {
 fn download_once(url: &str, expected_sha256: &str) -> Result<Vec<u8>, String> {
     use sha2::{Digest, Sha256};
 
-    let response = ureq::get(url).call().map_err(|e| e.to_string())?;
+    // Honor the operating system trust store, including administratively installed
+    // enterprise proxy CAs. Certificate and hostname verification remain enabled.
+    let agent = ureq::Agent::config_builder()
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
+        .build()
+        .new_agent();
+    let response = agent.get(url).call().map_err(|e| e.to_string())?;
     let bytes = response
         .into_body()
         .with_config()

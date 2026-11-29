@@ -23,7 +23,7 @@ pub struct Document<'lib> {
 }
 
 /// PDFium's form-fill environment for an open document. The callback table
-/// must remain alive until the handle is closed, even though LiteParse leaves
+/// must remain alive until the handle is closed, even though PdfOcr leaves
 /// every callback null and uses the environment for read-only field access.
 pub struct FormEnvironment<'doc, 'lib: 'doc> {
     pub(crate) handle: pdfium_sys::FPDF_FORMHANDLE,

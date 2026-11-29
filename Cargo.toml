@@ -3,10 +3,10 @@ resolver = "2"
 members = [
     "crates/pdfium-sys",
     "crates/pdfium",
-    "crates/liteparse",
-    "crates/liteparse-napi",
-    "crates/liteparse-python",
-    "crates/liteparse-wasm",
+    "crates/pdfocr",
+    "crates/pdfocr-napi",
+    "crates/pdfocr-python",
+    "crates/pdfocr-wasm",
 ]
 
 [workspace.package]

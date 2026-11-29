@@ -6,7 +6,7 @@
 //!   page-content stream blocks
 //! - zero or more child elements
 //!
-//! For LiteParse's purposes we want a flat list of nodes with:
+//! For PdfOcr's purposes we want a flat list of nodes with:
 //! - the role string
 //! - viewport-space bbox derived from joining page objects whose
 //!   `FPDFPageObj_GetMarkedContentID` matches one of this node's mcids

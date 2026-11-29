@@ -43,7 +43,7 @@ fn pdfium_lock() -> &'static Mutex<()> {
 /// the `Library` that opened it:
 ///
 /// ```compile_fail
-/// use liteparse_pdfium::{Library, Document};
+/// use pdfocr_pdfium::{Library, Document};
 /// let doc: Document<'static> = {
 ///     let lib = Library::init();
 ///     lib.load_document("x.pdf", None).unwrap()

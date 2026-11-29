@@ -1,6 +1,6 @@
-// Process-isolated worker pool for LiteParse.
+// Process-isolated worker pool for PdfOcr.
 //
-// Not public API; use `new LiteParse({ poolSize, parseTimeoutMs })`.
+// Not public API; use `new PdfOcr({ poolSize, parseTimeoutMs })`.
 
 import { fork, type ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -267,7 +267,7 @@ export class WorkerPool {
       }
       if (e instanceof WorkerCrashed) {
         throw new Error(
-          `liteparse worker process died while parsing ${source}: ${e.message}`,
+          `pdfocr worker process died while parsing ${source}: ${e.message}`,
         );
       }
       throw e;

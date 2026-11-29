@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const PACKAGE_NAME = "@llamaindex/liteparse";
+const PACKAGE_NAME = "pdfocr";
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageDir, "..", "..");
 const samplePdf = join(repoRoot, "integration_tests_data", "sample.pdf");
@@ -62,10 +62,10 @@ test("declares a types file for both the import and require conditions", () => {
 });
 
 test("ESM: import by package name loads the native module and parses", async () => {
-  const { LiteParse } = await import(PACKAGE_NAME);
-  assert.equal(typeof LiteParse, "function");
+  const { PdfOcr } = await import(PACKAGE_NAME);
+  assert.equal(typeof PdfOcr, "function");
 
-  const result = await new LiteParse({ ocrEnabled: false, quiet: true }).parse(
+  const result = await new PdfOcr({ ocrEnabled: false, quiet: true }).parse(
     samplePdf,
   );
   assert.ok(result.pages.length > 0, "expected at least one parsed page");
@@ -73,10 +73,10 @@ test("ESM: import by package name loads the native module and parses", async () 
 });
 
 test("CJS: require by package name loads the native module and parses", async () => {
-  const { LiteParse } = require(PACKAGE_NAME);
-  assert.equal(typeof LiteParse, "function");
+  const { PdfOcr } = require(PACKAGE_NAME);
+  assert.equal(typeof PdfOcr, "function");
 
-  const result = await new LiteParse({ ocrEnabled: false, quiet: true }).parse(
+  const result = await new PdfOcr({ ocrEnabled: false, quiet: true }).parse(
     samplePdf,
   );
   assert.ok(result.pages.length > 0, "expected at least one parsed page");
@@ -84,10 +84,10 @@ test("CJS: require by package name loads the native module and parses", async ()
 });
 
 test("rejects an invalid outputFormat", async () => {
-  const { LiteParse } = await import(PACKAGE_NAME);
+  const { PdfOcr } = await import(PACKAGE_NAME);
 
   assert.throws(
-    () => new LiteParse({ outputFormat: "yaml" }),
+    () => new PdfOcr({ outputFormat: "yaml" }),
     /invalid outputFormat: yaml/,
   );
 });
@@ -128,8 +128,8 @@ for (const [label, specifier, load] of [
     }
 
     const script = `
-      ${load(JSON.stringify(specifier))}.then(async ({ LiteParse }) => {
-        const r = await new LiteParse({ ocrEnabled: false, quiet: true })
+      ${load(JSON.stringify(specifier))}.then(async ({ PdfOcr }) => {
+        const r = await new PdfOcr({ ocrEnabled: false, quiet: true })
           .parse(${JSON.stringify(samplePdf)});
         if (!r.pages.length) throw new Error("no pages parsed");
         console.log("OK");
@@ -137,7 +137,7 @@ for (const [label, specifier, load] of [
     `;
     // The temp dir has no package.json, so `.cjs` is CommonJS either way, and
     // the package is unresolvable by name from here — which is the point.
-    const scriptDir = mkdtempSync(join(tmpdir(), "liteparse-"));
+    const scriptDir = mkdtempSync(join(tmpdir(), "pdfocr-"));
     const scriptPath = join(scriptDir, "entry.cjs");
     writeFileSync(scriptPath, script);
 
@@ -154,12 +154,12 @@ for (const [label, specifier, load] of [
 }
 
 test("ESM and CJS entry points produce identical output", async () => {
-  const { LiteParse: EsmLiteParse } = await import(PACKAGE_NAME);
-  const { LiteParse: CjsLiteParse } = require(PACKAGE_NAME);
+  const { PdfOcr: EsmPdfOcr } = await import(PACKAGE_NAME);
+  const { PdfOcr: CjsPdfOcr } = require(PACKAGE_NAME);
 
   const config = { ocrEnabled: false, quiet: true };
-  const esm = await new EsmLiteParse(config).parse(samplePdf);
-  const cjs = await new CjsLiteParse(config).parse(samplePdf);
+  const esm = await new EsmPdfOcr(config).parse(samplePdf);
+  const cjs = await new CjsPdfOcr(config).parse(samplePdf);
 
   assert.equal(cjs.text, esm.text);
   assert.equal(cjs.pages.length, esm.pages.length);

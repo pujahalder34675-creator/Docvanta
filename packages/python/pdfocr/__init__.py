@@ -1,11 +1,13 @@
-"""LiteParse - fast local document parsing."""
+"""PdfOcr - fast local document parsing."""
 
-# Re-exports are resolved lazily (PEP 562). `lit` runs cli.py, which imports
-# liteparse._liteparse and so executes this module; eagerly pulling in .parser
+# Re-exports are resolved lazily (PEP 562). `pdfocr` runs cli.py, which imports
+# pdfocr._pdfocr and so executes this module; eagerly pulling in .parser
 # and .types dragged asyncio and importlib.metadata into every CLI invocation
 # for ~45ms of startup that a parse never uses.
+from typing import Any, List
+
 _LAZY = {
-    "LiteParse": ".parser",
+    "PdfOcr": ".parser",
     "search_items": ".parser",
     "AnnotationRect": ".types",
     "DocumentAnnotation": ".types",
@@ -17,7 +19,7 @@ _LAZY = {
     "ExtractedImage": ".types",
     "ImageRect": ".types",
     "LayoutComplexityStats": ".types",
-    "LiteParseConfig": ".types",
+    "PdfOcrConfig": ".types",
     "PageComplexityStats": ".types",
     "PageError": ".types",
     "ParseResult": ".types",
@@ -37,12 +39,12 @@ _LAZY = {
 }
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> Any:
     if name == "__version__":
         from importlib.metadata import PackageNotFoundError, version
 
         try:
-            value = version("liteparse")
+            value = version("pdfocr")
         except PackageNotFoundError:  # source tree without installed dist metadata
             value = "0.0.0+unknown"
     else:
@@ -56,12 +58,12 @@ def __getattr__(name):
     return value
 
 
-def __dir__():
+def __dir__() -> List[str]:
     return sorted(set(globals()) | set(_LAZY) | {"__version__"})
 
 
 __all__ = [
-    "LiteParse",
+    "PdfOcr",
     "AnnotationRect",
     "DocumentAnnotation",
     "LayoutBlock",
@@ -69,7 +71,7 @@ __all__ = [
     "FormField",
     "StructureTree",
     "StructureTreeElement",
-    "LiteParseConfig",
+    "PdfOcrConfig",
     "ParseResult",
     "PageError",
     "ParseBatch",

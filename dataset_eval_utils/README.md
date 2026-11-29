@@ -1,4 +1,4 @@
-# LiteParse Eval Utils
+# PdfOcr Eval Utils
 
 Utilities for generating and evaluating datasets for PDF parsing performance. Compares text extraction quality across multiple PDF parsers using LLM-based QA evaluation.
 
@@ -20,17 +20,17 @@ An existing dataset that was generated and evaluated using this framework can be
 You can download the dataset using the Hugging Face CLI:
 
 ```bash
-hf download run-llama/liteparse-eval-dataset --repo-type dataset --local-dir ./liteparse-eval-dataset
+hf download run-llama/liteparse-eval-dataset --repo-type dataset --local-dir ./pdfocr-eval-dataset
 ```
 
 ## CLI Tools
 
-### `lp-process` — Generate Ground Truth Datasets
+### `pdfocr-process` — Generate Ground Truth Datasets
 
 Processes PDF and image files using Claude's vision capabilities to generate structured QA ground truth data.
 
 ```bash
-lp-process /path/to/documents --output-dir ./ground_truth
+pdfocr-process /path/to/documents --output-dir ./ground_truth
 ```
 
 Options:
@@ -40,15 +40,15 @@ Options:
 
 Each output JSON file contains document metadata and QA pairs extracted from the document pages.
 
-### `lp-evaluate` — Run QA Evaluation
+### `pdfocr-evaluate` — Run QA Evaluation
 
 Evaluates parser text extraction quality by having an LLM answer questions from extracted text and judging correctness against ground truth answers.
 
 ```bash
-lp-evaluate \
+pdfocr-evaluate \
   --data-dir ./documents \
   --ground-truth-dir ./ground_truth \
-  --parse-provider liteparse \
+  --parse-provider pdfocr \
   --output ./results/run1
 ```
 
@@ -56,7 +56,7 @@ Options:
 - `--data-dir` — Directory containing source PDF documents (required)
 - `--ground-truth-dir` — Directory containing ground truth JSON files (required)
 - `--output` — Path to save results (JSON + HTML report)
-- `--parse-provider` — Parser to evaluate: `liteparse`, `pymupdf`, `pypdf`, `markitdown` (default: `liteparse`)
+- `--parse-provider` — Parser to evaluate: `pdfocr`, `pymupdf`, `pypdf`, `markitdown` (default: `pdfocr`)
 - `--llm-provider` — LLM for answering questions: `anthropic` (default: `anthropic`)
 
 Outputs:
@@ -64,12 +64,12 @@ Outputs:
 - `<output>_detailed.json` — Per-document results with extracted text and individual QA results
 - `<output>_report.html` — Interactive HTML report with PDF previews and QA breakdowns
 
-### `lp-benchmark` — Performance Benchmarking
+### `pdfocr-benchmark` — Performance Benchmarking
 
 Measures parse latency and memory usage across providers.
 
 ```bash
-lp-benchmark ./documents --providers pymupdf liteparse --warmup-runs 0
+pdfocr-benchmark ./documents --providers pymupdf pdfocr --warmup-runs 0
 ```
 
 Takes a **directory** of PDFs (searched recursively), not a single file.
@@ -87,7 +87,7 @@ Reports per-document latency plus TOTAL / AVG-per-doc / MS-per-page rows.
 
 | Provider | Library | Notes |
 |----------|---------|-------|
-| `liteparse` | [liteparse](https://github.com/run-llama/liteparse) | Spatial text extraction with OCR support |
+| `pdfocr` | [pdfocr](https://github.com/pujahalder34675-creator/pdfocr) | Spatial text extraction with OCR support |
 | `pymupdf` | [PyMuPDF](https://pymupdf.readthedocs.io/) | Fast, mature PDF library |
 | `pypdf` | [pypdf](https://pypdf.readthedocs.io/) | Pure-Python PDF library |
 | `markitdown` | [MarkItDown](https://github.com/microsoft/markitdown) | Microsoft's document-to-markdown converter |

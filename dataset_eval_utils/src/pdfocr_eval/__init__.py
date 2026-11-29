@@ -1,10 +1,10 @@
-"""LiteParse Eval - Document parsing evaluation and benchmarking toolkit."""
+"""PdfOcr Eval - Document parsing evaluation and benchmarking toolkit."""
 
-from liteparse_eval.providers import (
+from pdfocr_eval.providers import (
     LLMProvider,
     AnthropicProvider,
     ParserProvider,
-    LiteparseProvider,
+    PdfOcrProvider,
     MarkItDownProvider,
     PyMuPDFProvider,
     PyPDFProvider,
@@ -15,7 +15,7 @@ __all__ = [
     "LLMProvider",
     "AnthropicProvider",
     "ParserProvider",
-    "LiteparseProvider",
+    "PdfOcrProvider",
     "MarkItDownProvider",
     "PyMuPDFProvider",
     "PyPDFProvider",

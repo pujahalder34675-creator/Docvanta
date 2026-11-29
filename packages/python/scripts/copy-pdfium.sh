@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Copy the pdfium shared library into the liteparse package directory
+# Copy the pdfium shared library into the pdfocr package directory
 # so it can be found at runtime via @loader_path (macOS) or $ORIGIN (Linux).
 #
 # Usage: ./scripts/copy-pdfium.sh
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-OUTPUT_DIR="${SCRIPT_DIR}/../liteparse"
+OUTPUT_DIR="${SCRIPT_DIR}/../pdfocr"
 
 # Determine OS and library filename
 case "$(uname -s)" in
@@ -31,14 +31,14 @@ find_pdfium() {
     fi
 
     # 2. Vendor directory
-    local vendor="${SCRIPT_DIR}/../../vendor/pdfium/release/lib/${DYLIB}"
+    local vendor="${SCRIPT_DIR}/../../../vendor/pdfium/release/lib/${DYLIB}"
     if [ -f "$vendor" ]; then
         echo "$vendor"
         return
     fi
 
     # 3. Cargo build output (debug and release)
-    local workspace_root="${SCRIPT_DIR}/../../../.."
+    local workspace_root="${SCRIPT_DIR}/../../.."
     for profile in release debug; do
         local deps="${workspace_root}/target/${profile}/deps/${DYLIB}"
         if [ -f "$deps" ]; then

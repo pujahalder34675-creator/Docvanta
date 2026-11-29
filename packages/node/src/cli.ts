@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { program } from "commander";
-import { LiteParse, models, type LiteParseConfig } from "./lib.js";
+import { PdfOcr, models, type PdfOcrConfig } from "./lib.js";
 import { parseResultToCliJson } from "./cli-json.js";
 import { formatText } from "./cli-text.js";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -32,13 +32,13 @@ function readPackageVersion(): string {
 }
 
 program
-  .name("liteparse")
+  .name("pdfocr")
   .description("Fast, lightweight PDF and document parsing")
   .version(readPackageVersion());
 
 /**
  * Resolve a CLI `<file>` argument into a parser input. `-` means read the
- * document from stdin (e.g. `curl -sL … | liteparse parse -`); anything else is
+ * document from stdin (e.g. `curl -sL … | pdfocr parse -`); anything else is
  * passed through as a path. Streaming stdin (rather than `readFileSync(0)`)
  * avoids EAGAIN on non-blocking pipes.
  */
@@ -51,7 +51,7 @@ async function resolveInput(file: string): Promise<string | Buffer> {
   const bytes = Buffer.concat(chunks);
   if (bytes.length === 0) {
     throw new Error(
-      "no data on stdin (input `-` expects a document piped in, e.g. `curl … | liteparse parse -`)",
+      "no data on stdin (input `-` expects a document piped in, e.g. `curl … | pdfocr parse -`)",
     );
   }
   return bytes;
@@ -155,7 +155,7 @@ program
   )
   .action(async (file: string, opts: Record<string, unknown>) => {
     try {
-      const config: Partial<LiteParseConfig> = {};
+      const config: Partial<PdfOcrConfig> = {};
 
       // Load config file if provided
       if (opts.config) {
@@ -185,7 +185,7 @@ program
       if (opts.ocrServerUrl)
         config.ocrServerUrl = opts.ocrServerUrl as string;
       if (opts.ocrBackend)
-        config.ocrBackend = opts.ocrBackend as LiteParseConfig["ocrBackend"];
+        config.ocrBackend = opts.ocrBackend as PdfOcrConfig["ocrBackend"];
       if (opts.ocrServerHeader)
         config.ocrServerHeaders = opts.ocrServerHeader as Record<string, string>;
       if (opts.ocr === false) config.ocrEnabled = false;
@@ -205,14 +205,14 @@ program
       // Default CLI output to text (library defaults to json)
       if (!config.outputFormat) config.outputFormat = "text";
 
-      const parser = new LiteParse(config);
+      const parser = new PdfOcr(config);
       const result = await parser.parse(await resolveInput(file));
 
       // JSON output carries pageErrors itself; text/markdown would silently
       // omit the failed pages, so always surface them on stderr.
       for (const error of result.pageErrors) {
         console.error(
-          `[liteparse] page ${error.pageNum} failed to extract and was skipped: ${error.message}`,
+          `[pdfocr] page ${error.pageNum} failed to extract and was skipped: ${error.message}`,
         );
       }
 
@@ -259,13 +259,13 @@ program
   .option("-q, --quiet", "Suppress progress output")
   .action(async (file: string, opts: Record<string, unknown>) => {
     try {
-      const config: Partial<LiteParseConfig> = {};
+      const config: Partial<PdfOcrConfig> = {};
       if (opts.maxPages) config.maxPages = opts.maxPages as number;
       if (opts.targetPages) config.targetPages = opts.targetPages as string;
       if (opts.password) config.password = opts.password as string;
       if (opts.quiet) config.quiet = true;
 
-      const parser = new LiteParse(config);
+      const parser = new PdfOcr(config);
       const stats = await parser.isComplex(await resolveInput(file));
 
       const complexPages = stats.filter((s) => s.needsOcr).length;
@@ -323,13 +323,13 @@ program
   .option("-q, --quiet", "Suppress progress output")
   .action(async (file: string, opts: Record<string, unknown>) => {
     try {
-      const config: Partial<LiteParseConfig> = {};
+      const config: Partial<PdfOcrConfig> = {};
       if (opts.dpi) config.dpi = opts.dpi as number;
       if (opts.password) config.password = opts.password as string;
       if (opts.quiet) config.quiet = true;
       if (opts.targetPages) config.targetPages = opts.targetPages as string;
 
-      const parser = new LiteParse(config);
+      const parser = new PdfOcr(config);
 
       // Parse target pages into number array
       let pageNumbers: number[] | undefined;
@@ -356,7 +356,7 @@ program
         writeFileSync(outputPath, result.imageBuffer);
         if (!opts.quiet) {
           console.error(
-            `[liteparse] screenshot page ${result.pageNum} → ${outputPath}`,
+            `[pdfocr] screenshot page ${result.pageNum} → ${outputPath}`,
           );
         }
       }
@@ -425,7 +425,7 @@ program
       opts: Record<string, unknown>,
     ) => {
       try {
-        const config: Partial<LiteParseConfig> = {};
+        const config: Partial<PdfOcrConfig> = {};
         const format = (opts.format as string) ?? "text";
         config.outputFormat = format as "json" | "text" | "markdown";
         if (opts.ocr === false) config.ocrEnabled = false;
@@ -433,7 +433,7 @@ program
         if (opts.ocrServerUrl)
           config.ocrServerUrl = opts.ocrServerUrl as string;
         if (opts.ocrBackend)
-          config.ocrBackend = opts.ocrBackend as LiteParseConfig["ocrBackend"];
+          config.ocrBackend = opts.ocrBackend as PdfOcrConfig["ocrBackend"];
         if (opts.ocrServerHeader)
           config.ocrServerHeaders = opts.ocrServerHeader as Record<string, string>;
         if (opts.maxPages) config.maxPages = opts.maxPages as number;
@@ -455,7 +455,7 @@ program
         if (opts.extractVectorGraphics) config.extractVectorGraphics = true;
         if (opts.tableModel) config.tableModel = opts.tableModel as string;
 
-        const parser = new LiteParse(config);
+        const parser = new PdfOcr(config);
         const outExt = format === "json" ? ".json" : format === "markdown" ? ".md" : ".txt";
 
         mkdirSync(outputDir, { recursive: true });
@@ -474,13 +474,13 @@ program
 
         if (files.length === 0) {
           console.error(
-            `[liteparse] no matching files found in ${inputDir}`,
+            `[pdfocr] no matching files found in ${inputDir}`,
           );
           return;
         }
         if (!opts.quiet) {
           console.error(
-            `[liteparse] found ${files.length} files to process`,
+            `[pdfocr] found ${files.length} files to process`,
           );
         }
 
@@ -519,19 +519,19 @@ program
             if (!opts.quiet) {
               const elapsed = Date.now() - t0;
               console.error(
-                `[liteparse] ${filePath} → ${outPath} (${elapsed}ms)`,
+                `[pdfocr] ${filePath} → ${outPath} (${elapsed}ms)`,
               );
             }
           } catch (err) {
             console.error(
-              `[liteparse] error parsing ${filePath}: ${err instanceof Error ? err.message : String(err)}`,
+              `[pdfocr] error parsing ${filePath}: ${err instanceof Error ? err.message : String(err)}`,
             );
             errors++;
           }
         }
 
         console.error(
-          `[liteparse] batch complete: ${success} succeeded, ${errors} failed`,
+          `[pdfocr] batch complete: ${success} succeeded, ${errors} failed`,
         );
         if (errors > 0) process.exit(1);
       } catch (err) {
@@ -543,7 +543,7 @@ program
     },
   );
 
-// Keep in sync with the extension lists in crates/liteparse/src/conversion.rs.
+// Keep in sync with the extension lists in crates/pdfocr/src/conversion.rs.
 // Plain-text formats (.txt, .md, .markdown, .log) are deliberately absent: the
 // parser rejects them ("unsupported file format"), so scanning them would only
 // turn every such file in a directory into a reported failure.
@@ -643,7 +643,7 @@ const modelsCmd = program
 
 modelsCmd
   .command("pull")
-  .description("Download a model package, e.g. `lit models pull ocria-nano@latest`")
+  .description("Download a model package, e.g. `pdfocr models pull ocria-nano@latest`")
   .argument("<spec>", "Package name, optionally @version")
   .option("--from <dir>", "Install from a local directory holding the package files")
   .option("-q, --quiet", "Suppress progress output")
@@ -662,7 +662,7 @@ modelsCmd
   .action(() => {
     const installed = models.list();
     if (installed.length === 0) {
-      console.log("No model packages installed (try `lit models pull ocria-nano`).");
+      console.log("No model packages installed (try `pdfocr models pull ocria-nano`).");
     }
     for (const m of installed) {
       const size = (m.sizeBytes / 1e6).toFixed(1);

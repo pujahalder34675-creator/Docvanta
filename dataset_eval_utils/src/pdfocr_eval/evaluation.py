@@ -13,11 +13,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
-from liteparse_eval.providers import (
+from pdfocr_eval.providers import (
     ParserProvider,
     LLMProvider,
     AnthropicProvider,
-    LiteparseProvider,
+    PdfOcrProvider,
     MarkItDownProvider,
     OpenDataLoaderProvider,
     PdfToTextProvider,
@@ -333,7 +333,7 @@ class Benchmark:
 
             # Generate HTML report
             try:
-                from liteparse_eval.report import HTMLReportGenerator
+                from pdfocr_eval.report import HTMLReportGenerator
 
                 html_report_path = output_path.parent / f"{output_path.stem}_report.html"
                 generator = HTMLReportGenerator(
@@ -427,9 +427,9 @@ def main():
     parser.add_argument(
         "--parse-provider",
         type=str,
-        choices=["pymupdf", "pypdf", "markitdown", "liteparse", "pdftotext", "pymupdf4llm-text", "pymupdf4llm-md", "opendataloader"],
-        default="liteparse",
-        help="Parse provider to use for text extraction. (default: liteparse)"
+        choices=["pymupdf", "pypdf", "markitdown", "pdfocr", "pdftotext", "pymupdf4llm-text", "pymupdf4llm-md", "opendataloader"],
+        default="pdfocr",
+        help="Parse provider to use for text extraction. (default: pdfocr)"
     )
     parser.add_argument(
         "--llm-provider",
@@ -446,7 +446,7 @@ def main():
         "pymupdf": PyMuPDFProvider,
         "pypdf": PyPDFProvider,
         "markitdown": MarkItDownProvider,
-        "liteparse": LiteparseProvider,
+        "pdfocr": PdfOcrProvider,
         "pdftotext": PdfToTextProvider,
         "pymupdf4llm-text": PyMuPDF4LLMTextProvider,
         "pymupdf4llm-md": PyMuPDF4LLMMarkdownProvider,

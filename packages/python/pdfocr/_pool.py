@@ -1,6 +1,6 @@
-"""Process-isolated worker pool for LiteParse.
+"""Process-isolated worker pool for PdfOcr.
 
-The pool is not public API; use ``LiteParse(pool_size=..., parse_timeout=...)``.
+The pool is not public API; use ``PdfOcr(pool_size=..., parse_timeout=...)``.
 """
 
 import os
@@ -10,9 +10,9 @@ import struct
 import subprocess
 import sys
 import threading
-from typing import Any, BinaryIO, Dict, List, Optional, Tuple, Union
+from typing import Any, IO, Dict, List, Optional, Tuple, Union, cast
 
-from .types import ParseError, ParseTimeoutError
+from .types import ParseError, ParseResult, ParseTimeoutError
 
 _FRAME_HEADER = struct.Struct("!I")
 
@@ -20,7 +20,7 @@ _FRAME_HEADER = struct.Struct("!I")
 # process exited or was killed).
 _DEAD = object()
 
-# How long to allow a worker to spawn, import liteparse, and construct its
+# How long to allow a worker to spawn, import pdfocr, and construct its
 # native parser. Deliberately generous: init time is excluded from
 # parse_timeout, and a machine slow enough to trip this has bigger problems.
 _INIT_TIMEOUT_S = 120.0
@@ -38,14 +38,14 @@ class _WorkerInitFailed(Exception):
     """Internal: the worker's native parser could not be constructed."""
 
 
-def _write_frame(stream: BinaryIO, obj: Any) -> None:
+def _write_frame(stream: IO[bytes], obj: Any) -> None:
     data = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
     stream.write(_FRAME_HEADER.pack(len(data)))
     stream.write(data)
     stream.flush()
 
 
-def _read_frame(stream: BinaryIO) -> Optional[Any]:
+def _read_frame(stream: IO[bytes]) -> Optional[Any]:
     """Read one frame, or None on EOF/truncation."""
     header = b""
     while len(header) < _FRAME_HEADER.size:
@@ -64,7 +64,7 @@ def _read_frame(stream: BinaryIO) -> Optional[Any]:
 
 
 def _worker_main() -> int:
-    """Entry point of a worker subprocess (``python -m liteparse._pool``)."""
+    """Entry point of a worker subprocess (``python -m pdfocr._pool``)."""
     # Reserve the real stdout for protocol frames and point fd 1 at stderr so
     # that nothing else in the process can write into the frame stream.
     out = os.fdopen(os.dup(1), "wb")
@@ -75,15 +75,15 @@ def _worker_main() -> int:
     if config is None:
         return 1
     try:
-        from liteparse._liteparse import LiteParse as _NativeLiteParse
+        from pdfocr._pdfocr import PdfOcr as _NativePdfOcr
 
-        native = _NativeLiteParse(**config)
+        native = _NativePdfOcr(**config)
     except Exception as e:  # noqa: BLE001 - forwarded to the parent verbatim
         _write_frame(out, ("init_error", f"{type(e).__name__}: {e}"))
         return 1
     _write_frame(out, ("ready", None))
 
-    from liteparse.parser import _convert_native_result
+    from pdfocr.parser import _convert_native_result
 
     while True:
         msg = _read_frame(stdin)
@@ -105,22 +105,25 @@ class _Worker:
 
     def __init__(self, config: Dict[str, Any]):
         self._proc = subprocess.Popen(
-            [sys.executable, "-m", "liteparse._pool"],
+            [sys.executable, "-m", "pdfocr._pool"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=None,  # inherit: parse logs and tracebacks stay visible
         )
+        assert self._proc.stdin is not None and self._proc.stdout is not None
+        self._stdin = self._proc.stdin
+        self._stdout = self._proc.stdout
         self._responses: "queue.Queue[Any]" = queue.Queue()
         self._ready = False
         reader = threading.Thread(
-            target=self._read_loop, daemon=True, name="liteparse-pool-reader"
+            target=self._read_loop, daemon=True, name="pdfocr-pool-reader"
         )
         reader.start()
-        _write_frame(self._proc.stdin, config)
+        _write_frame(self._stdin, config)
 
     def _read_loop(self) -> None:
         while True:
-            frame = _read_frame(self._proc.stdout)
+            frame = _read_frame(self._stdout)
             if frame is None:
                 self._responses.put(_DEAD)
                 return
@@ -150,7 +153,7 @@ class _Worker:
     ) -> Tuple[str, Any]:
         self._ensure_ready()
         try:
-            _write_frame(self._proc.stdin, ("parse", payload))
+            _write_frame(self._stdin, ("parse", payload))
         except (BrokenPipeError, OSError) as e:
             raise _WorkerCrashed(str(e)) from None
         try:
@@ -159,7 +162,8 @@ class _Worker:
             raise _WorkerTimeout() from None
         if frame is _DEAD:
             raise _WorkerCrashed("worker exited mid-parse")
-        return frame
+        kind, data = frame
+        return kind, data
 
     def kill(self) -> None:
         self._proc.kill()
@@ -172,8 +176,8 @@ class _Worker:
     def stop(self) -> None:
         """Graceful shutdown; falls back to kill if the worker doesn't exit."""
         try:
-            _write_frame(self._proc.stdin, ("stop", None))
-            self._proc.stdin.close()
+            _write_frame(self._stdin, ("stop", None))
+            self._stdin.close()
         except (BrokenPipeError, OSError):
             pass
         try:
@@ -227,7 +231,7 @@ class WorkerPool:
             if worker in self._workers:
                 self._workers.remove(worker)
 
-    def parse(self, payload: Union[str, bytes], source: str) -> Any:
+    def parse(self, payload: Union[str, bytes], source: str) -> ParseResult:
         """Run one parse on an idle worker.
 
         Blocks until a worker is free; ``parse_timeout`` bounds the parse
@@ -242,6 +246,7 @@ class WorkerPool:
         except _WorkerTimeout:
             replace = True
             timeout = self._timeout
+            assert timeout is not None
             raise ParseTimeoutError(
                 f"parse of {source} exceeded {timeout}s; "
                 "the worker process was killed",
@@ -251,11 +256,11 @@ class WorkerPool:
         except _WorkerCrashed as e:
             replace = True
             raise ParseError(
-                f"liteparse worker process died while parsing {source}: {e}"
+                f"pdfocr worker process died while parsing {source}: {e}"
             ) from None
         except _WorkerInitFailed as e:
             replace = True
-            raise ParseError(f"liteparse worker failed to initialize: {e}") from None
+            raise ParseError(f"pdfocr worker failed to initialize: {e}") from None
         finally:
             if replace:
                 self._retire_worker(worker)
@@ -266,7 +271,7 @@ class WorkerPool:
             else:
                 self._idle.put(worker)
         if status == "ok":
-            return data
+            return cast(ParseResult, data)
         raise ParseError(data)
 
     def warm_up(self) -> None:

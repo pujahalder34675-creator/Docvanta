@@ -1,4 +1,4 @@
-"""LiteParse Python wrapper - native Rust bindings via PyO3."""
+"""PdfOcr Python wrapper - native Rust bindings via PyO3."""
 
 from pathlib import Path
 from typing import (
@@ -15,8 +15,8 @@ from typing import (
 if TYPE_CHECKING:
     from concurrent.futures import Executor
 
-from liteparse._liteparse import LiteParse as _NativeLiteParse
-from liteparse._liteparse import search_items as _native_search_items
+from pdfocr._pdfocr import PdfOcr as _NativePdfOcr
+from pdfocr._pdfocr import search_items as _native_search_items
 
 from .types import (
     AnnotationRect,
@@ -29,7 +29,7 @@ from .types import (
     ExtractedImage,
     ImageRect,
     LayoutComplexityStats,
-    LiteParseConfig,
+    PdfOcrConfig,
     PageComplexityStats,
     ParsedPage,
     ParseBatch,
@@ -454,15 +454,15 @@ def _convert_native_result(native_result: Any) -> ParseResult:
     )
 
 
-class LiteParse:
+class PdfOcr:
     """
-    Python wrapper for the LiteParse document parser.
+    Python wrapper for the PdfOcr document parser.
 
     Uses native Rust bindings for fast, in-process PDF parsing.
 
     Example:
-        >>> from liteparse import LiteParse
-        >>> parser = LiteParse()
+        >>> from pdfocr import PdfOcr
+        >>> parser = PdfOcr()
         >>> result = parser.parse("document.pdf")
         >>> print(result.text)
     """
@@ -518,7 +518,7 @@ class LiteParse:
         parse_timeout: Optional[float] = None,
     ):
         """
-        Initialize LiteParse parser.
+        Initialize PdfOcr parser.
 
         Args:
             ocr_enabled: Whether to enable OCR for scanned documents (default: True)
@@ -527,7 +527,7 @@ class LiteParse:
                 ``ocr_server_url`` (e.g. ``{"Authorization": "Bearer <token>"}``)
             ocr_request_fields: Form fields sent as-is with every request to
                 ``ocr_server_url``, next to ``file`` and ``language`` (a
-                ``language`` entry replaces it). LiteParse adds no other field
+                ``language`` entry replaces it). PdfOcr adds no other field
                 (default: none)
             ocr_page_request_fields: Per-page form fields, keyed by 1-based
                 page number, merged over ``ocr_request_fields`` for that page
@@ -535,8 +535,8 @@ class LiteParse:
             ocr_language: Language code for OCR (e.g., "eng", "fra")
             tessdata_path: Path to tessdata directory for Tesseract
             ocr_backend: Built-in OCR engine when no ``ocr_server_url`` is set:
-                ``"tesseract"`` or ``"ocria-nano"`` (LiteParse's own models). Default:
-                ocria-nano once pulled (``lit models pull ocria-nano``), else Tesseract
+                ``"tesseract"`` or ``"ocria-nano"`` (PdfOcr's own models). Default:
+                ocria-nano once pulled (``pdfocr models pull ocria-nano``), else Tesseract
             max_pages: Maximum number of pages to parse
             target_pages: Specific pages to parse (e.g., "1-5,10,15-20")
             extract_screenshots: Render parsed pages to PNG and return them in
@@ -558,7 +558,7 @@ class LiteParse:
                 chrome (default: False).
             table_model: Learned table-structure model (weights file path).
                 Born-digital pages get their tables from the model wherever it
-                finds one. Also read from ``LITEPARSE_TABLE_MODEL``.
+                finds one. Also read from ``PDFOCR_TABLE_MODEL``.
             keep_clipped_text: Keep text hidden by rectangular clips (e.g.
                 overflow from a fixed-height table cell) instead of dropping it
                 (default: False).
@@ -612,7 +612,7 @@ class LiteParse:
             page_orientation_corrections: Per-page orientation corrections
                 from an upstream orientation classifier, as ``(page, angle)``
                 pairs: the 1-based page and the clockwise degrees (0, 90, 180
-                or 270) by which its content appears rotated. LiteParse
+                or 270) by which its content appears rotated. PdfOcr
                 counter-rotates those pages before extraction so text,
                 reading order, page size and OCR rasters come out upright.
                 Applied on top of the PDF's own ``/Rotate``; unlisted or
@@ -631,7 +631,7 @@ class LiteParse:
                 ``pool_size``: On expiry the parse raises :class:`ParseTimeoutError`
                 (naming the document) and a fresh worker replaces the killed one.
         """
-        kwargs = {}
+        kwargs: Dict[str, Any] = {}
         if ocr_enabled is not None:
             kwargs["ocr_enabled"] = ocr_enabled
         if ocr_server_url is not None:
@@ -723,7 +723,7 @@ class LiteParse:
         if extract_vector_graphics is not None:
             kwargs["extract_vector_graphics"] = extract_vector_graphics
 
-        self._native = _NativeLiteParse(**kwargs)
+        self._native = _NativePdfOcr(**kwargs)
 
         if parse_timeout is not None and pool_size is None:
             raise ValueError(
@@ -755,7 +755,7 @@ class LiteParse:
         if self._pool is not None:
             self._pool.warm_up()
 
-    def __enter__(self) -> "LiteParse":
+    def __enter__(self) -> "PdfOcr":
         return self
 
     def __exit__(self, *exc_info: Any) -> None:
@@ -1000,10 +1000,10 @@ class LiteParse:
         except Exception as e:
             raise ParseError(str(e)) from e
 
-    def get_config(self) -> LiteParseConfig:
+    def get_config(self) -> PdfOcrConfig:
         """Return the resolved configuration."""
         cfg = self._native.config
-        return LiteParseConfig(
+        return PdfOcrConfig(
             ocr_language=cfg.ocr_language,
             ocr_enabled=cfg.ocr_enabled,
             ocr_server_url=cfg.ocr_server_url,
@@ -1047,10 +1047,11 @@ class LiteParse:
             extract_document_metadata=cfg.extract_document_metadata,
             extract_content_bounds=cfg.extract_content_bounds,
             detect_screenshot_rects=cfg.detect_screenshot_rects,
+            render_form_fields=cfg.render_form_fields,
         )
 
     def __repr__(self) -> str:
-        return "LiteParse()"
+        return "PdfOcr()"
 
 
 def search_items(

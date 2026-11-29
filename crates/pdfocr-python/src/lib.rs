@@ -1286,6 +1286,7 @@ struct PyPdfOcrConfig {
     keep_headers_footers: bool,
     #[pyo3(get)]
     table_model: Option<String>,
+    #[pyo3(get)]
     keep_clipped_text: bool,
     #[pyo3(get)]
     extract_annotations: bool,

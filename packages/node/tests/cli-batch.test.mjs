@@ -35,7 +35,7 @@ function batchParse(inputDir, outputDir, ...extra) {
 }
 
 function withTempDirs(fn) {
-  const dir = mkdtempSync(join(tmpdir(), "liteparse-cli-batch-"));
+  const dir = mkdtempSync(join(tmpdir(), "pdfocr-cli-batch-"));
   const inputDir = join(dir, "input");
   const outputDir = join(dir, "output");
   mkdirSync(inputDir);

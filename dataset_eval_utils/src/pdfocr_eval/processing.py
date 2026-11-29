@@ -5,11 +5,12 @@ Process PDFs and images to create a structured dataset using Anthropic's Claude 
 import base64
 import json
 import random
+import tempfile
 from pathlib import Path
 from typing import List, Literal
 
 from anthropic import Anthropic
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 from pydantic import BaseModel, Field
 
 
@@ -33,21 +34,27 @@ class PageAnnotation(BaseModel):
     )
 
 
-def pdf_to_images(pdf_path: Path, dpi: int = 150) -> List[Path]:
+def pdf_to_images(pdf_path: Path, output_dir: Path, dpi: int = 150) -> List[Path]:
     """
-    Convert a PDF to a list of image paths (one per page) using liteparse.
+    Convert a PDF to a list of image paths (one per page) using pdfocr.
 
     Args:
         pdf_path: Path to the PDF file
+        output_dir: Directory in which PNG images are written
         dpi: DPI for rendering (default: 150)
 
     Returns:
         List of paths to generated images (one per page)
     """
-    parser = LiteParse()
-    result = parser.screenshot(pdf_path, dpi=dpi)
-
-    return [Path(s.image_path) for s in result.screenshots]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with PdfOcr(dpi=dpi) as parser:
+        screenshots = parser.screenshot(pdf_path)
+    paths = []
+    for screenshot in screenshots:
+        path = output_dir / f"page_{screenshot.page_num:04d}.png"
+        path.write_bytes(screenshot.image_bytes)
+        paths.append(path)
+    return paths
 
     
 def encode_image(image_path: Path) -> tuple[str, str]:
@@ -152,45 +159,46 @@ def process_file(
     """
     print(f"Processing: {file_path}")
 
-    # Handle PDFs vs images
-    if file_path.suffix.lower() == ".pdf":
-        try:
-            image_paths = pdf_to_images(file_path)
-        except NotImplementedError:
-            print(f"  Skipping PDF (conversion not implemented): {file_path}")
-            return
-    else:
-        # Single image file
-        image_paths = [file_path]
-
-    # Process each page/image
-    for page_num, image_path in enumerate(image_paths, start=1):
-        try:
-            print(f"  Analyzing page {page_num}/{len(image_paths)}...")
-            result = analyze_image_with_claude(client, image_path, model)
-
-            if result is None:
-                print(f"  ✗ No results for page {page_num} in {file_path}")
-                continue
-
-            # Create output filename
-            if len(image_paths) > 1:
-                # Multi-page PDF
-                output_filename = f"{file_path.stem}_page_{page_num:03d}.json"
-            else:
-                # Single image
-                output_filename = f"{file_path.stem}.json"
-
-            output_path = output_dir / output_filename
-
-            # Save result
-            with open(output_path, "w", encoding="utf-8") as f:
-                json.dump(result.model_dump(), f, indent=2, ensure_ascii=False)
-
-            print(f"  ✓ Saved: {output_path}")
-
-        except Exception as e:
-            print(f"  ✗ Error processing page {page_num}: {e}")
+    with tempfile.TemporaryDirectory(prefix="pdfocr-eval-") as render_dir:
+        # Handle PDFs vs images
+        if file_path.suffix.lower() == ".pdf":
+            try:
+                image_paths = pdf_to_images(file_path, Path(render_dir))
+            except NotImplementedError:
+                print(f"  Skipping PDF (conversion not implemented): {file_path}")
+                return
+        else:
+            # Single image file
+            image_paths = [file_path]
+    
+        # Process each page/image
+        for page_num, image_path in enumerate(image_paths, start=1):
+            try:
+                print(f"  Analyzing page {page_num}/{len(image_paths)}...")
+                result = analyze_image_with_claude(client, image_path, model)
+    
+                if result is None:
+                    print(f"  ✗ No results for page {page_num} in {file_path}")
+                    continue
+    
+                # Create output filename
+                if len(image_paths) > 1:
+                    # Multi-page PDF
+                    output_filename = f"{file_path.stem}_page_{page_num:03d}.json"
+                else:
+                    # Single image
+                    output_filename = f"{file_path.stem}.json"
+    
+                output_path = output_dir / output_filename
+    
+                # Save result
+                with open(output_path, "w", encoding="utf-8") as f:
+                    json.dump(result.model_dump(), f, indent=2, ensure_ascii=False)
+    
+                print(f"  ✓ Saved: {output_path}")
+    
+            except Exception as e:
+                print(f"  ✗ Error processing page {page_num}: {e}")
 
 
 def find_documents(input_dir: Path) -> List[Path]:

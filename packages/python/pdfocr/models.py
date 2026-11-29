@@ -1,14 +1,14 @@
-"""Optional model packages (``lit models``): LiteParse's own OCR and table models.
+"""Optional model packages (``pdfocr models``): PdfOcr's own OCR and table models.
 
-    from liteparse import models
+    from pdfocr import models
     models.pull("ocria-nano")          # once; prints the model licence notice
-    LiteParse(ocr_backend="ocria-nano").parse("scan.pdf")
+    PdfOcr(ocr_backend="ocria-nano").parse("scan.pdf")
 """
 
 from dataclasses import dataclass
 from typing import List, Optional
 
-from liteparse import _liteparse as _native
+from pdfocr import _pdfocr as _native
 
 
 @dataclass
@@ -29,7 +29,7 @@ def pull(spec: str = "ocria-nano", *, from_dir: Optional[str] = None, quiet: boo
     return _native.models_pull(spec, from_dir=from_dir, quiet=quiet)
 
 
-def list() -> List[InstalledModel]:  # noqa: A001 - mirrors `lit models list`
+def list() -> List[InstalledModel]:  # noqa: A001 - mirrors `pdfocr models list`
     """Installed model packages."""
     return [InstalledModel(*m) for m in _native.models_list()]
 

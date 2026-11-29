@@ -1,16 +1,16 @@
 from pathlib import Path
 from typing import Optional
 
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 
 from .base import ParserProvider
 
 
-class LiteparseProvider(ParserProvider):
+class PdfOcrProvider(ParserProvider):
     """
-    Parser provider using the liteparse Python wrapper.
+    Parser provider using the pdfocr Python wrapper.
 
-    This provider uses the liteparse library for PDF text extraction.
+    This provider uses the pdfocr library for PDF text extraction.
     """
 
     def __init__(
@@ -25,7 +25,7 @@ class LiteparseProvider(ParserProvider):
         extract_links: bool = False,
     ):
         """
-        Initialize the liteparse provider.
+        Initialize the pdfocr provider.
 
         Args:
             ocr_enabled: Whether to enable OCR for scanned documents
@@ -40,7 +40,7 @@ class LiteparseProvider(ParserProvider):
                 for the same reason -- benchmark ground truth carries no link syntax, so
                 leaving this on (the library default) scores spurious mismatches.
         """
-        self.parser = LiteParse(
+        self.parser = PdfOcr(
             ocr_enabled=ocr_enabled,
             ocr_server_url=ocr_server_url,
             ocr_language=ocr_language,
@@ -54,6 +54,6 @@ class LiteparseProvider(ParserProvider):
         )
 
     def extract_text(self, file_path: Path) -> str:
-        """Extract markdown from a document using liteparse."""
+        """Extract markdown from a document using pdfocr."""
         result = self.parser.parse(file_path)
         return result.text

@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { LiteParse, ParseTimeoutError } from "../dist/lib.js";
+import { PdfOcr, ParseTimeoutError } from "../dist/lib.js";
 
 const SAMPLE_PDF = fileURLToPath(
   new URL("../../../integration_tests_data/sample.pdf", import.meta.url),
@@ -31,7 +31,7 @@ function poolWithHangingWorkers(options) {
   const saved = process.env.NODE_OPTIONS;
   process.env.NODE_OPTIONS = `${saved ?? ""} --import=${HANG_HOOK}`.trim();
   try {
-    return new LiteParse(options);
+    return new PdfOcr(options);
   } finally {
     if (saved === undefined) delete process.env.NODE_OPTIONS;
     else process.env.NODE_OPTIONS = saved;
@@ -39,9 +39,9 @@ function poolWithHangingWorkers(options) {
 }
 
 test("pool matches in-process results", { skip: !existsSync(SAMPLE_PDF) }, async () => {
-  const inproc = new LiteParse(CFG);
+  const inproc = new PdfOcr(CFG);
   const expected = await inproc.parse(SAMPLE_PDF);
-  const pooled = new LiteParse({ ...CFG, poolSize: 2 });
+  const pooled = new PdfOcr({ ...CFG, poolSize: 2 });
   try {
     const fromPath = await pooled.parse(SAMPLE_PDF);
     const fromBytes = await pooled.parse(readFileSync(SAMPLE_PDF));
@@ -54,7 +54,7 @@ test("pool matches in-process results", { skip: !existsSync(SAMPLE_PDF) }, async
 });
 
 test("parseTimeoutMs requires poolSize", () => {
-  assert.throws(() => new LiteParse({ parseTimeoutMs: 5000 }), /poolSize/);
+  assert.throws(() => new PdfOcr({ parseTimeoutMs: 5000 }), /poolSize/);
 });
 
 test("timeout kills worker and pool recovers", { skip: !existsSync(SAMPLE_PDF) }, async () => {
@@ -76,7 +76,7 @@ test("timeout kills worker and pool recovers", { skip: !existsSync(SAMPLE_PDF) }
 });
 
 test("timeout names the file", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "liteparse-pool-"));
+  const dir = mkdtempSync(join(tmpdir(), "pdfocr-pool-"));
   const slowPath = join(dir, "rogue.pdf");
   writeFileSync(slowPath, "%PDF-1.4\n%%EOF\n");
   const pooled = poolWithHangingWorkers({ ...CFG, poolSize: 1, parseTimeoutMs: 500 });
@@ -92,7 +92,7 @@ test("timeout names the file", async () => {
 });
 
 test("parse errors propagate from the worker", async () => {
-  const pooled = new LiteParse({ ...CFG, poolSize: 1 });
+  const pooled = new PdfOcr({ ...CFG, poolSize: 1 });
   try {
     await assert.rejects(
       pooled.parse(Buffer.from("%PDF-1.4 not actually a pdf")),
@@ -109,7 +109,7 @@ test("parse errors propagate from the worker", async () => {
 });
 
 test("close() shuts down the pool", { skip: !existsSync(SAMPLE_PDF) }, async () => {
-  const pooled = new LiteParse({ ...CFG, poolSize: 2 });
+  const pooled = new PdfOcr({ ...CFG, poolSize: 2 });
   await pooled.parse(SAMPLE_PDF);
   pooled.close();
   await assert.rejects(pooled.parse(SAMPLE_PDF), /closed/);
@@ -122,7 +122,7 @@ test("CJS build resolves and forks the pool worker", { skip: !existsSync(SAMPLE_
   const { createRequire } = await import("node:module");
   const require = createRequire(import.meta.url);
   const cjs = require("../dist/lib.cjs");
-  const pooled = new cjs.LiteParse({ ...CFG, poolSize: 1, parseTimeoutMs: 30_000 });
+  const pooled = new cjs.PdfOcr({ ...CFG, poolSize: 1, parseTimeoutMs: 30_000 });
   try {
     const result = await pooled.parse(SAMPLE_PDF);
     assert.ok(result.text.length > 0);
@@ -132,7 +132,7 @@ test("CJS build resolves and forks the pool worker", { skip: !existsSync(SAMPLE_
 });
 
 test("pooled parses run concurrently", { skip: !existsSync(SAMPLE_PDF) }, async () => {
-  const pooled = new LiteParse({ ...CFG, poolSize: 4 });
+  const pooled = new PdfOcr({ ...CFG, poolSize: 4 });
   try {
     await pooled.warmUp();
     const results = await Promise.all(

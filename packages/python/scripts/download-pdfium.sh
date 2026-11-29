@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Download the prebuilt pdfium binary for a given target triple and stage it
-# at `packages/python/liteparse/<dylib>` so maturin's `[tool.maturin] include`
+# at `packages/python/pdfocr/<dylib>` so maturin's `[tool.maturin] include`
 # rule packs it into the wheel (and records it in RECORD) at build time.
 #
 # Usage: ./scripts/download-pdfium.sh <target-triple>
@@ -76,7 +76,7 @@ if [ "$DYLIB" = "libpdfium.dylib" ] && command -v install_name_tool >/dev/null 2
   install_name_tool -id "@rpath/libpdfium.dylib" "$SRC"
 fi
 
-DEST_DIR="$PKG_DIR/liteparse"
+DEST_DIR="$PKG_DIR/pdfocr"
 mkdir -p "$DEST_DIR"
 cp "$SRC" "$DEST_DIR/$DYLIB"
 echo "Staged $DEST_DIR/$DYLIB"

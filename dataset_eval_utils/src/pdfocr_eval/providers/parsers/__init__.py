@@ -1,5 +1,5 @@
 from .base import ParserProvider
-from .liteparse import LiteparseProvider
+from .pdfocr import PdfOcrProvider
 from .markitdown import MarkItDownProvider
 from .opendataloader import OpenDataLoaderProvider
 from .pdf_inspector import PdfInspectorProvider
@@ -11,7 +11,7 @@ from .pypdf import PyPDFProvider
 
 __all__ = [
     "ParserProvider",
-    "LiteparseProvider",
+    "PdfOcrProvider",
     "MarkItDownProvider",
     "OpenDataLoaderProvider",
     "PdfInspectorProvider",

@@ -12,9 +12,9 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from liteparse_eval.providers import (
+from pdfocr_eval.providers import (
     ParserProvider,
-    LiteparseProvider,
+    PdfOcrProvider,
     MarkItDownProvider,
     OpenDataLoaderProvider,
     PdfInspectorProvider,
@@ -26,7 +26,7 @@ from liteparse_eval.providers import (
 )
 
 ALL_PROVIDERS = [
-    "liteparse",
+    "pdfocr",
     "pymupdf",
     "pypdf",
     "markitdown",
@@ -38,7 +38,7 @@ ALL_PROVIDERS = [
 ]
 
 PROVIDER_MAP = {
-    "liteparse": LiteparseProvider,
+    "pdfocr": PdfOcrProvider,
     "pymupdf": PyMuPDFProvider,
     "pypdf": PyPDFProvider,
     "markitdown": MarkItDownProvider,

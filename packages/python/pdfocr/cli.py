@@ -1,8 +1,8 @@
-"""CLI entry point for the `lit` command."""
+"""CLI entry point for the `pdfocr` command."""
 
 import sys
 
-from liteparse._liteparse import run_cli
+from pdfocr._pdfocr import run_cli
 
 
 def main() -> None:

@@ -10,7 +10,7 @@
  * instantiate in the browser.
  */
 
-import { readFileSync, writeFileSync } from "fs";
+import { copyFileSync, readFileSync, writeFileSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 
@@ -192,3 +192,8 @@ function rewriteImportModules(bytes, replacement) {
   }
   throw new Error("Missing WASM import section");
 }
+
+// wasm-pack emits a gitignore containing '*'. Keep generated files out of Git,
+// while ensuring npm's nested ignore handling includes the public artifacts.
+writeFileSync(join(dirname(GLUE_PATH), ".npmignore"), "");
+copyFileSync(join(__dirname, "..", "LICENSE"), join(dirname(GLUE_PATH), "LICENSE"));

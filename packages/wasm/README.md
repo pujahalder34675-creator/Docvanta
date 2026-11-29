@@ -18,7 +18,8 @@ Chromium runtime, then run `npm run test:demo` in `packages/wasm`. Set
 
 After building, `npm run test:targets` regenerates web, Node.js and bundler glue
 from the compiled Rust WASM, patches each target, and parses a real PDF with
-spatial text items. It also checks repeatable postprocessing. The command uses
+spatial text items. It also checks repeatable postprocessing, distribution file coverage, and offline
+installation/import of the packed npm package. The command uses
 a matching `wasm-bindgen` on PATH or in wasm-pack's cache; `WASM_BINDGEN` can
 select it explicitly. Bundler validation uses Node's experimental WASM module
 loader to exercise the same static import graph used by bundlers.
@@ -28,6 +29,9 @@ static WASM imports. Both include the same WASI compatibility shims as the web
 build. Select the target appropriate to your application's loader.
 
 ## Install
+
+The renamed registry package is an intended release name. This change does not
+publish it; use the source build until maintainers publish the renamed package.
 
 ```sh
 npm install pdfocr-wasm

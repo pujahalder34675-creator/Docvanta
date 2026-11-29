@@ -38,7 +38,10 @@ source builds and locally built packages were validated.
   regression cases cover empty, corrupt and truncated uploads. Heavy EasyOCR and
   Surya imports occur when their models are used.
 - The browser demo loads this checkout's WASM package and frees native objects on
-  success and failure. Deployment bundles the built artifacts.
+  success and failure. Deployment bundles the built artifacts. Web, Node.js and
+  bundler postprocessing is tested; npm packaging now includes the generated
+  JS/WASM/types and Apache license instead of dropping them through a nested
+  ignore file.
 - Corrected dataset and benchmark scripts' error propagation/preflight behavior;
   dataset uploads and external documentation sync require explicit destinations.
 
@@ -69,7 +72,7 @@ contracts, not recognition quality. Partial coverage is stated explicitly.
 | Optional OAR/GPU inference backends | No | BLOCKED | Separate models, acceleration dependencies and hardware unavailable |
 | Plain text, JSON and Markdown | Yes | PASS | Rust output/layout tests; CLI and SDK output assertions |
 | Tables, math, headings, paragraphs and lists | Yes, deterministic logic | PASS | Rust table/math/layout tests and real layout regression fixtures; learned model inference unverified |
-| Image and Office conversion | Yes | PASS | Rust conversion suite; full Docker LibreOffice `.doc` smoke |
+| Image and Office conversion | Yes | PASS | Rust conversion suite; full Docker `.doc`; real generated DOCX/XLSX/PPTX content checks |
 | Rust library and CLI | Yes | PASS | Full core suite; version/help; generated edge-fixture checks |
 | Python SDK, CLI, async interface and pool | Yes | PASS | Native build/import, SDK suite, strict mypy and CLI tests |
 | Node SDK, CLI, ESM/CJS exports and pool | Yes | PASS | Native build/import, TypeScript build and Node suite |
@@ -111,8 +114,9 @@ suites, 807 executed and passed, and one skipped. Builds/type/lint checks and
 functional smoke scenarios below are not counted again in that subtotal.
 
 Additional functional checks passed: seven generated CLI edge cases, six demo
-E2E checks, three container runtime cases, native English receipt OCR, three generated WASM targets, browser
-and edge compatibility harnesses, isolated npm-tarball installation/import/CLI,
+E2E checks, three container runtime cases, native English receipt OCR, three generated WASM targets and package-file inclusion,
+three DOCX/XLSX/PPTX conversion cases, browser
+and edge compatibility harnesses, isolated native and WASM npm-tarball installation/import/real parsing/CLI,
 and three performance-observation parses.
 
 Core command (repository root):
@@ -136,7 +140,10 @@ WASM stages: `NODE_PATH="$PWD/scripts/browser-compat/stage-test-support" wasm-pa
 WASM: `npm run build` and `npm run test:targets` in `packages/wasm`, then repository-root browser/edge
 harnesses and the demo E2E script. Docker builds used BuildKit's optional trusted
 CA-bundle secret for this environment's proxy, without weakening TLS or embedding
-credentials/certificates into source or runtime images.
+credentials/certificates into source or runtime images. The full optimized WASM
+build completed using Binaryen 130, downloaded with verified TLS and checked
+against the official release asset SHA-256. Browser, demo and edge checks passed
+again against the optimized package.
 
 Cargo formatting and clippy completed; clippy reports existing code-style and
 dead-code warnings. They were not suppressed or promoted into unrelated source
@@ -159,7 +166,7 @@ images, website, dataset or merged code. GitHub API access is blocked at the
 network proxy, preventing PR creation and Actions inspection. The environment
 draft includes `api.github.com`; saving the relevant environment settings is
 required before retrying those operations. A saved draft alone does not change
-the running policy. No CI-run or PR link is invented.
+the running policy. The actual PR attempt returned `Post "https://api.github.com/graphql": Forbidden`. No CI-run or PR link is invented.
 
 [Intentional previous-name references](REBRANDING_EXCEPTIONS.md) records exact
 source line links and reasons. Apache license and upstream author attribution

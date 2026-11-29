@@ -1,4 +1,6 @@
 import io
+import sys
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -63,3 +65,24 @@ def test_server_ocr_endpoint(server: EasyOCRServer) -> None:
     )
     assert response.status_code == 200
     assert response.json().get("results", []) == mock_ocr.transformed_results
+
+
+@pytest.mark.parametrize("image_data", [b"", b"not an image", b"\x89PNG\r\n\x1a\n"])
+def test_invalid_image_is_rejected_before_loading_model(monkeypatch, image_data: bytes) -> None:
+    def unexpected_reader(*args, **kwargs):
+        pytest.fail("invalid uploads must not initialize the OCR model")
+
+    monkeypatch.setitem(sys.modules, "easyocr", SimpleNamespace(Reader=unexpected_reader))
+    server = EasyOCRServer()
+    client = TestClient(server._create_ocr_server())
+
+    response = client.post(
+        "/ocr",
+        files={"file": ("broken.png", io.BytesIO(image_data), "image/png")},
+        data={"language": "eng"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"].startswith("Invalid image:")
+    assert server.reader is None
+    assert server.current_language is None

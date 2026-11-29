@@ -1,11 +1,11 @@
 ---
 title: Library Usage
-description: Use LiteParse programmatically from TypeScript or Python.
+description: Use PdfOcr programmatically from TypeScript or Python.
 sidebar:
   order: 1
 ---
 
-LiteParse can be used as a library in your own code, not just from the CLI. There are native packages for both TypeScript and Python.
+PdfOcr can be used as a library in your own code, not just from the CLI. There are native packages for both TypeScript and Python.
 
 
 <Tabs>
@@ -16,17 +16,17 @@ LiteParse can be used as a library in your own code, not just from the CLI. Ther
 Install as a project dependency:
 
 ```bash
-npm install @llamaindex/liteparse
+npm install pdfocr
 # or
-pnpm add @llamaindex/liteparse
+pnpm add pdfocr
 ```
 
 ### Parsing a document
 
 ```typescript
-import { LiteParse } from "@llamaindex/liteparse";
+import { PdfOcr } from "pdfocr";
 
-const parser = new LiteParse({ ocrEnabled: true });
+const parser = new PdfOcr({ ocrEnabled: true });
 const result = await parser.parse("document.pdf");
 
 // Full document text with layout preserved
@@ -43,7 +43,7 @@ for (const page of result.pages) {
 Text items include spatial coordinates (`x`, `y`, `width`, `height`) in PDF points:
 
 ```typescript
-const parser = new LiteParse({ outputFormat: "json" });
+const parser = new PdfOcr({ outputFormat: "json" });
 const result = await parser.parse("document.pdf");
 
 for (const page of result.pages) {
@@ -58,7 +58,7 @@ for (const page of result.pages) {
 Render the document to Markdown — headings, tables, lists, images, and links. The rendered Markdown comes back on `result.text`:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   outputFormat: "markdown",   // "json" | "text" | "markdown"
   imageMode: "placeholder",   // "placeholder" | "off" | "embed"
   extractLinks: true,         // render [text](url) link syntax (default: true)
@@ -72,7 +72,7 @@ console.log(result.text); // rendered Markdown
 Pass any config options to the constructor. You only need to specify what you want to override:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,
   ocrServerUrl: "http://localhost:8828/ocr",
   ocrLanguage: "fra",
@@ -83,7 +83,7 @@ const parser = new LiteParse({
 });
 ```
 
-Images, vector graphics, annotations, form fields, structure trees, and per-item typography are all off by default and enabled with their own options. See [Extraction options](/liteparse/guides/extraction/).
+Images, vector graphics, annotations, form fields, structure trees, and per-item typography are all off by default and enabled with their own options. See [Extraction options](/pdfocr/guides/extraction/).
 
 ### Buffer / Uint8Array input
 
@@ -92,7 +92,7 @@ You can pass raw bytes directly instead of a file path:
 ```typescript
 import { readFile } from "fs/promises";
 
-const parser = new LiteParse();
+const parser = new PdfOcr();
 
 // From a file read
 const pdfBytes = await readFile("document.pdf");
@@ -109,7 +109,7 @@ const result2 = await parser.parse(buffer);
 Generate page images as buffers — useful for sending to LLMs or saving to disk:
 
 ```typescript
-const parser = new LiteParse();
+const parser = new PdfOcr();
 const screenshots = await parser.screenshot("document.pdf");
 
 for (const shot of screenshots) {
@@ -135,15 +135,15 @@ const shots = await parser.screenshot("document.pdf", [1, 2, 3]);
 Install the package from PyPI:
 
 ```bash
-pip install liteparse
+pip install pdfocr
 ```
 
 ### Parsing a document
 
 ```python
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 
-parser = LiteParse()
+parser = PdfOcr()
 result = parser.parse("document.pdf")
 
 # Full document text
@@ -159,7 +159,7 @@ for page in result.pages:
 All options are passed to the constructor:
 
 ```python
-parser = LiteParse(
+parser = PdfOcr(
     ocr_enabled=True,
     ocr_server_url="http://localhost:8828/ocr",
     ocr_language="fra",
@@ -170,14 +170,14 @@ parser = LiteParse(
 result = parser.parse("document.pdf")
 ```
 
-All options are keyword-only. Images, vector graphics, annotations, form fields, structure trees, and per-item typography are off by default and enabled with their own options — see [Extraction options](/liteparse/guides/extraction/).
+All options are keyword-only. Images, vector graphics, annotations, form fields, structure trees, and per-item typography are off by default and enabled with their own options — see [Extraction options](/pdfocr/guides/extraction/).
 
 ### Markdown output
 
 Render the document to Markdown — headings, tables, lists, images, and links. The rendered Markdown comes back on `result.text`:
 
 ```python
-parser = LiteParse(
+parser = PdfOcr(
     output_format="markdown",   # "json" | "text" | "markdown"
     image_mode="placeholder",   # "placeholder" | "off" | "embed"
     extract_links=True,         # render [text](url) link syntax (default: True)
@@ -217,22 +217,22 @@ for s in screenshots:
 
 ## Rust usage
 
-Add `liteparse` to your `Cargo.toml`:
+Add `pdfocr` to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-liteparse = "2"
+pdfocr = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
 
 ### Parsing a document
 
 ```rust
-use liteparse::{LiteParse, LiteParseConfig};
+use pdfocr::{PdfOcr, PdfOcrConfig};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let parser = LiteParse::new(LiteParseConfig::default());
+    let parser = PdfOcr::new(PdfOcrConfig::default());
     let result = parser.parse("document.pdf").await?;
 
     // Full document text
@@ -251,10 +251,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 Use `PdfInput::Bytes` when you have the PDF in memory:
 
 ```rust
-use liteparse::{LiteParse, LiteParseConfig};
-use liteparse::types::PdfInput;
+use pdfocr::{PdfOcr, PdfOcrConfig};
+use pdfocr::types::PdfInput;
 
-let parser = LiteParse::new(LiteParseConfig::default());
+let parser = PdfOcr::new(PdfOcrConfig::default());
 let pdf_bytes = std::fs::read("document.pdf")?;
 let result = parser.parse_input(PdfInput::Bytes(pdf_bytes)).await?;
 ```
@@ -264,9 +264,9 @@ let result = parser.parse_input(PdfInput::Bytes(pdf_bytes)).await?;
 Override only the fields you need:
 
 ```rust
-use liteparse::{LiteParse, LiteParseConfig, OutputFormat};
+use pdfocr::{PdfOcr, PdfOcrConfig, OutputFormat};
 
-let config = LiteParseConfig {
+let config = PdfOcrConfig {
     ocr_enabled: true,
     ocr_language: "fra".to_string(),
     dpi: 300.0,
@@ -275,26 +275,26 @@ let config = LiteParseConfig {
     password: Some("secret".to_string()),
     ..Default::default()
 };
-let parser = LiteParse::new(config);
+let parser = PdfOcr::new(config);
 ```
 
-`LiteParseConfig` is a plain struct, so `..Default::default()` is the idiomatic way to set only what you need. Images, vector graphics, annotations, form fields, structure trees, and per-item typography are off by default — see [Extraction options](/liteparse/guides/extraction/).
+`PdfOcrConfig` is a plain struct, so `..Default::default()` is the idiomatic way to set only what you need. Images, vector graphics, annotations, form fields, structure trees, and per-item typography are off by default — see [Extraction options](/pdfocr/guides/extraction/).
 
 ### Markdown output
 
 Render the document to Markdown — headings, tables, lists, images, and links. The rendered Markdown comes back on `result.text`:
 
 ```rust
-use liteparse::config::{ImageMode, LiteParseConfig, OutputFormat};
-use liteparse::LiteParse;
+use pdfocr::config::{ImageMode, PdfOcrConfig, OutputFormat};
+use pdfocr::PdfOcr;
 
-let config = LiteParseConfig {
+let config = PdfOcrConfig {
     output_format: OutputFormat::Markdown,
     image_mode: ImageMode::Placeholder,
     extract_links: true,
     ..Default::default()
 };
-let result = LiteParse::new(config).parse("document.pdf").await?;
+let result = PdfOcr::new(config).parse("document.pdf").await?;
 println!("{}", result.text); // rendered Markdown
 ```
 
@@ -303,7 +303,7 @@ println!("{}", result.text); // rendered Markdown
 Generate page images as PNG bytes:
 
 ```rust
-let parser = LiteParse::new(LiteParseConfig::default());
+let parser = PdfOcr::new(PdfOcrConfig::default());
 let screenshots = parser.screenshot("document.pdf", None).await?;
 
 for shot in &screenshots {
@@ -320,15 +320,15 @@ let shots = parser.screenshot("document.pdf", Some(vec![1, 2, 3])).await?;
 Implement the `OcrEngine` trait to plug in your own OCR backend:
 
 ```rust
-use liteparse::LiteParse;
-use liteparse::ocr::OcrEngine;
+use pdfocr::PdfOcr;
+use pdfocr::ocr::OcrEngine;
 use std::sync::Arc;
 
-let parser = LiteParse::new(Default::default())
+let parser = PdfOcr::new(Default::default())
     .with_ocr_engine(Arc::new(my_engine));
 ```
 
-For native ONNX OCR, enable LiteParse's `oar-ocr` feature and pass local model
+For native ONNX OCR, enable PdfOcr's `oar-ocr` feature and pass local model
 paths to `OarOcrEngine::from_models`. Enabling `oar-ocr-auto-download` also lets
 the same constructor accept registered bare file names; `oar-ocr` downloads
 them from ModelScope, verifies their SHA-256 digests, and caches them under
@@ -352,18 +352,18 @@ is not included in the Node.js, Python, or WASM binding binaries.
 Install the WASM package:
 
 ```bash
-npm install @llamaindex/liteparse-wasm
+npm install pdfocr-wasm
 ```
 
 ### Parsing a document
 
 ```typescript
-import init, { LiteParse } from "@llamaindex/liteparse-wasm";
+import init, { PdfOcr } from "pdfocr-wasm";
 
 // Initialize the WASM module (required once before use)
 await init();
 
-const parser = new LiteParse({ ocrEnabled: false });
+const parser = new PdfOcr({ ocrEnabled: false });
 
 // Pass a Uint8Array (e.g. from fetch, File input, or drag-drop)
 const bytes = new Uint8Array(await file.arrayBuffer());
@@ -378,7 +378,7 @@ console.log(result.pages[0]);      // per-page items with bboxes
 All options are optional and use camelCase:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,
   ocrLanguage: "fra",
   dpi: 300,
@@ -392,10 +392,10 @@ const parser = new LiteParse({
 
 ### Markdown output
 
-The browser build supports Markdown output too — set `outputFormat: "markdown"` and read the rendered Markdown from `result.text`. See the [Markdown output guide](/liteparse/guides/markdown/) for the `imageMode` and `extractLinks` options.
+The browser build supports Markdown output too — set `outputFormat: "markdown"` and read the rendered Markdown from `result.text`. See the [Markdown output guide](/pdfocr/guides/markdown/) for the `imageMode` and `extractLinks` options.
 
 ```typescript
-const parser = new LiteParse({ outputFormat: "markdown" });
+const parser = new PdfOcr({ outputFormat: "markdown" });
 const result = await parser.parse(bytes);
 console.log(result.text); // rendered Markdown
 ```
@@ -405,7 +405,7 @@ console.log(result.text); // rendered Markdown
 The native Tesseract and HTTP OCR backends are not available in the browser. To use OCR, provide a JS-side engine with a `recognize` method:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,
   ocrLanguage: "eng",
   ocrEngine: {
@@ -429,7 +429,7 @@ const parser = new LiteParse({
 ### Notes
 
 - Input must be a `Uint8Array` — file paths are not supported in the browser.
-- The WASM module must be initialized with `await init()` before creating a `LiteParse` instance.
+- The WASM module must be initialized with `await init()` before creating a `PdfOcr` instance.
 
 </TabItem>
 </Tabs>

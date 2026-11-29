@@ -1,27 +1,27 @@
 ---
 title: Browser Usage (WASM)
-description: Run LiteParse entirely in the browser with the WASM package.
+description: Run PdfOcr entirely in the browser with the WASM package.
 sidebar:
   order: 9
 ---
 
-LiteParse ships a WebAssembly package that runs entirely in the browser. It supports PDF parsing, LiteParse's own OCR models (ocria-nano), and custom OCR engines implemented in JavaScript.
+PdfOcr ships a WebAssembly package that runs entirely in the browser. It supports PDF parsing, PdfOcr's own OCR models (ocria-nano), and custom OCR engines implemented in JavaScript.
 
 ## Install
 
 ```bash
-npm install @llamaindex/liteparse-wasm
+npm install pdfocr-wasm
 ```
 
 ## Quick start
 
 ```typescript
-import init, { LiteParse } from "@llamaindex/liteparse-wasm";
+import init, { PdfOcr } from "pdfocr-wasm";
 
 // Load the WASM module
 await init();
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: false,
   outputFormat: "json",
 });
@@ -37,11 +37,11 @@ console.log(result.pages[0]);
 ## What works in the browser
 
 - **PDF parsing** from `Uint8Array` input (use `file.arrayBuffer()` to get bytes from a file picker for example)
-- **Built-in OCR with ocria-nano**: LiteParse's own models, including LayoutNet for tables and layout (see below)
+- **Built-in OCR with ocria-nano**: PdfOcr's own models, including LayoutNet for tables and layout (see below)
 - **Custom OCR** via the `ocrEngine` callback interface (see below)
 - **Text, JSON, and markdown output formats**
-- **Document complexity** via `parser.isComplex(bytes)` — see the [complexity guide](/liteparse/guides/complexity/)
-- **The extraction options** — annotations, form fields, structure trees, vector graphics, and the rest. See [Extraction options](/liteparse/guides/extraction/)
+- **Document complexity** via `parser.isComplex(bytes)` — see the [complexity guide](/pdfocr/guides/complexity/)
+- **The extraction options** — annotations, form fields, structure trees, vector graphics, and the rest. See [Extraction options](/pdfocr/guides/extraction/)
 
 ## What doesn't work
 
@@ -57,13 +57,13 @@ The WASM build runs ocria-nano, the same OCR and table models as the native CLI,
 ONNX Runtime). The models are downloaded on first use: load them once and share the handle across parsers.
 
 ```ts
-import init, { LiteParse, OcriaNano } from "@llamaindex/liteparse-wasm";
+import init, { PdfOcr, OcriaNano } from "pdfocr-wasm";
 await init();
 
 // Downloads this release's model files from Hugging Face and checks their sha256.
 const ocria = await OcriaNano.fromUrl();
 
-const parser = LiteParse.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown" }, ocria);
+const parser = PdfOcr.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown" }, ocria);
 const result = await parser.parse(pdfBytes);
 ```
 
@@ -76,14 +76,14 @@ const result = await parser.parse(pdfBytes);
 
 `OcriaNano.fromUrl({ scripts: ["latin"], layout: false })` is the smallest setup (1.5 MB of models). To cache or bundle
 the files yourself, pass their bytes to `OcriaNano.load({ det, detMeta, router, recLatin: { onnx, charset }, ... })`.
-The models are licensed separately from LiteParse under a modified OpenRAIL license.
+The models are licensed separately from PdfOcr under a modified OpenRAIL license.
 
 ## Custom OCR engines
 
 To use any other OCR, pass a custom `ocrEngine` object with a `recognize` method:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,
   ocrLanguage: "eng",
   // Use more than 1 only if the engine supports concurrent jobs.
@@ -108,15 +108,15 @@ const parser = new LiteParse({
 
 This lets you plug in any OCR implementation — a Web Worker running tesseract.js, a cloud OCR API, or anything else that returns text with bounding boxes.
 
-LiteParse keeps at most `numWorkers` calls to `recognize` active. When one call
-finishes, LiteParse prepares and starts the next page without waiting for the
+PdfOcr keeps at most `numWorkers` calls to `recognize` active. When one call
+finishes, PdfOcr prepares and starts the next page without waiting for the
 other calls. An OCR engine can send the calls to a Web Worker pool or to
 concurrent HTTP requests. Results stay assigned to their source pages when
 jobs finish out of order. Active calls can keep up to `numWorkers` rendered
 page rasters in memory, so use a small value for high-DPI documents.
 
 PDF parsing and rendering remain single-threaded in WASM. `numWorkers`
-defaults to `1` and limits concurrent OCR calls. LiteParse does not create
+defaults to `1` and limits concurrent OCR calls. PdfOcr does not create
 Web Workers. To process OCR jobs in parallel, supply an engine that supports
 concurrent jobs.
 
@@ -149,4 +149,4 @@ All optional, camelCase:
 | `keepClippedText` | `boolean` | `false` | Keep text hidden by clips (e.g. overflow from fixed-height table cells) |
 | `emitWordBoxes` | `boolean` | `false` | Per-word sub-boxes on each text item |
 
-The [extraction options](/liteparse/guides/extraction/) — `extractImages`, `extractVectorGraphics`, `extractAnnotations`, `extractFormFields`, `extractStructureTree`, `extractContentBounds`, `extractXfaPackets`, `extractTextMetadata`, `includeComplexity`, and `renderFormFields` — are all available here too, with the same camelCase names and the same `false` defaults.
+The [extraction options](/pdfocr/guides/extraction/) — `extractImages`, `extractVectorGraphics`, `extractAnnotations`, `extractFormFields`, `extractStructureTree`, `extractContentBounds`, `extractXfaPackets`, `extractTextMetadata`, `includeComplexity`, and `renderFormFields` — are all available here too, with the same camelCase names and the same `false` defaults.

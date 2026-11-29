@@ -29,8 +29,6 @@ from fastapi.datastructures import UploadFile
 from fastapi.param_functions import File, Form
 from PIL import Image
 from pydantic import BaseModel
-from surya.inference import SuryaInferenceManager
-from surya.recognition import RecognitionPredictor
 
 _BLOCK_OR_BREAK = {
     "br", "p", "div", "li", "tr", "td", "th",
@@ -88,7 +86,7 @@ def _coerce_polygon(polygon: Any) -> list[list[float]] | None:
 
 
 def _block_to_result(block: Any) -> dict[str, Any] | None:
-    """Map a Surya block to the LiteParse OCR shape, or None to skip it."""
+    """Map a Surya block to the PdfOcr OCR shape, or None to skip it."""
     get = (
         block.get if isinstance(block, dict) else lambda k, d=None: getattr(block, k, d)
     )
@@ -128,6 +126,9 @@ class SuryaOCRServer:
         # Surya 2 is multilingual; one model handles all languages. The
         # inference manager selects the device automatically (override with
         # the TORCH_DEVICE env var) and may download models on first run.
+        from surya.inference import SuryaInferenceManager
+        from surya.recognition import RecognitionPredictor
+
         self.manager = SuryaInferenceManager()
         self.recognition_predictor = RecognitionPredictor(self.manager)
 

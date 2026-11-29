@@ -72,8 +72,8 @@ ltt/
 
 # Docs
 .docs-preview/
-docs/src/content/docs/liteparse/api.md
-docs/src/content/docs/liteparse/.api-tmp/
+docs/src/content/docs/pdfocr/api.md
+docs/src/content/docs/pdfocr/.api-tmp/
 
 # Rust
 packages/rust/target/

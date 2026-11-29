@@ -107,7 +107,7 @@ class PaddleOCRServer:
                 logging.error("OCR failed:\n%s", traceback.format_exc())
                 raise HTTPException(status_code=500, detail=str(e))
 
-            # Format results according to LiteParse OCR API spec
+            # Format results according to PdfOcr OCR API spec
             # Convert to: { text, bbox: [x1, y1, x2, y2], confidence }
             formatted = []
 
@@ -122,7 +122,7 @@ class PaddleOCRServer:
                 # PaddleOCR exposes the 4-point detection polygons under
                 # ``rec_polys`` (or ``dt_polys`` upstream) in TL→TR→BR→BL order
                 # relative to each detection's upright reading frame. We forward
-                # them so LiteParse can recover the rotation of vertical
+                # them so PdfOcr can recover the rotation of vertical
                 # sidebar text instead of treating it as a horizontal line.
                 if isinstance(res_data, dict):
                     texts = res_data.get("rec_texts", [])

@@ -1,7 +1,7 @@
 # Indra OCR Service
 
 A FastAPI server wrapping [Indra OCR](https://huggingface.co/datalab-to/indra-ocr)
-to conform to the LiteParse OCR API specification (see `../../OCR_API_SPEC.md`).
+to conform to the PdfOcr OCR API specification (see `../../OCR_API_SPEC.md`).
 
 Indra is a small CPU-first OCR model (line detection + CTC recognition, ~18 MB of
 ONNX weights in total). It runs on ONNX Runtime — no GPU, no torch, and no
@@ -29,10 +29,10 @@ cached afterward.
 
 ```bash
 # Build (bakes the weights into the image)
-docker build -t indraocr-liteparse .
+docker build -t indraocr-pdfocr .
 
 # Run
-docker run --rm -p 8831:8831 indraocr-liteparse
+docker run --rm -p 8831:8831 indraocr-pdfocr
 ```
 
 The image needs no network access at runtime.
@@ -80,7 +80,7 @@ curl -X POST -F "file=@image.png" http://localhost:8831/ocr
 
 Results are **line-level**. Boxes are in the coordinates of the uploaded image;
 when Indra turns a sideways page upright, `polygon` is given in the upright
-reading frame (as the spec describes) so LiteParse can recover the rotation.
+reading frame (as the spec describes) so PdfOcr can recover the rotation.
 
 ## Supported Languages
 
@@ -93,25 +93,25 @@ those scripts.
 
 `INDRA_WORKERS` sets how many recognizers serve requests in parallel (default:
 `min(4, cores)`), and `INDRA_THREADS` the ONNX Runtime threads of each (default
-`1`). LiteParse OCRs several pages at once (`--num-workers`), so a pool of
+`1`). PdfOcr OCRs several pages at once (`--num-workers`), so a pool of
 single-threaded recognizers keeps every page busy without oversubscribing the CPU.
 
 ```bash
 INDRA_WORKERS=8 INDRA_THREADS=1 uv run server.py
 ```
 
-## Use with LiteParse
+## Use with PdfOcr
 
 ```bash
-lit parse document.pdf --ocr-server-url http://localhost:8831/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8831/ocr
 ```
 
 Or in code:
 
 ```typescript
-import { LiteParse } from 'liteparse';
+import { PdfOcr } from 'pdfocr';
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrServerUrl: 'http://localhost:8831/ocr',
 });
 

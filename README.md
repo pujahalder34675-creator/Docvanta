@@ -1,18 +1,9 @@
-# LiteParse
+# pdfocr
 
 [![CI](https://github.com/pujahalder34675-creator/pdfocr/actions/workflows/ci.yml/badge.svg)](https://github.com/pujahalder34675-creator/pdfocr/actions/workflows/ci.yml)
-|
-[![Crates.io version](https://img.shields.io/crates/v/liteparse.svg)](https://crates.io/crates/liteparse)
-|
-[![npm version](https://img.shields.io/npm/v/@llamaindex/liteparse.svg)](https://www.npmjs.com/package/@llamaindex/liteparse)
-|
-[![wasm version](https://img.shields.io/npm/v/@llamaindex/liteparse-wasm.svg)](https://www.npmjs.com/package/@llamaindex/liteparse-wasm)
-|
-[![PyPI version](https://img.shields.io/pypi/v/liteparse.svg)](https://pypi.org/project/liteparse/)
-|
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 |
-[Docs](https://developers.llamaindex.ai/liteparse/)
+[Docs](https://github.com/pujahalder34675-creator/pdfocr/tree/main/docs/src/content/docs/pdfocr/)
 
 English | [简体中文](README.zh-CN.md)
 
@@ -21,24 +12,24 @@ based on [LiteParse by LlamaIndex](https://github.com/run-llama/liteparse) at
 [commit `79d6449`](https://github.com/run-llama/liteparse/commit/79d644931b58f0ecd199e778dbbc32cb4fc1a5e8).
 Report snapshot-specific bugs in [pdfocr Issues](https://github.com/pujahalder34675-creator/pdfocr/issues).
 
-<img width="640" height="450" alt="liteparse-demo" src="https://github.com/user-attachments/assets/67830896-4705-4051-9bdd-aa2d88fbb63f" />
+<img width="640" height="450" alt="pdfocr-demo" src="https://github.com/user-attachments/assets/67830896-4705-4051-9bdd-aa2d88fbb63f" />
 
-LiteParse is a standalone OSS PDF parsing tool focused exclusively on **fast and light** parsing. It provides high-quality spatial text parsing with bounding boxes, without proprietary LLM features or cloud dependencies. Everything runs locally on your machine.
+PdfOcr is a standalone OSS PDF parsing tool focused exclusively on **fast and light** parsing. It provides high-quality spatial text parsing with bounding boxes, without proprietary LLM features or cloud dependencies. Everything runs locally on your machine.
 
 **Hitting the limits of local parsing?**
 For complex documents (dense tables, multi-column layouts, charts, handwritten text, or
-scanned PDFs), you'll get significantly better results with [LlamaParse](https://developers.llamaindex.ai/python/cloud/llamaparse/?utm_source=github&utm_medium=liteparse),
-our cloud-based document parser built for production document pipelines. LlamaParse handles the
+scanned PDFs), you'll get significantly better results with [LlamaParse](https://developers.llamaindex.ai/python/cloud/llamaparse/),
+the separate LlamaIndex cloud-based document parser built for production document pipelines. LlamaParse handles the
 hard stuff so your models see clean, structured data and markdown.
 
->  [Sign up for LlamaParse free](https://cloud.llamaindex.ai?utm_source=github&utm_medium=liteparse)
+>  [Sign up for LlamaParse free](https://cloud.llamaindex.ai)
 
 ## Overview
 
-- **Fast Text Parsing**: Spatial text parsing using PDFium, ~2-5ms per page
+- **Fast Text Parsing**: Spatial text parsing using PDFium, with page processing times dependent on document complexity
 - **Flexible OCR System**:
   - **Built-in**: Tesseract (zero setup, bundled with the library)
-  - **ocria-nano (opt-in)**: LiteParse's own CPU models (8.1M parameters): line detector, script router, four recognizers and LayoutNet, a learned table and layout model. `lit models pull ocria-nano` once, then it is the OCR backend ([details](#optional-ocria-nano-liteparses-own-models))
+  - **ocria-nano (opt-in)**: PdfOcr's own CPU models (8.1M parameters): line detector, script router, four recognizers and LayoutNet, a learned table and layout model. `pdfocr models pull ocria-nano` once, then it is the OCR backend ([details](#optional-ocria-nano-pdfocrs-own-models))
   - **HTTP Servers**: Plug in any OCR server (EasyOCR, PaddleOCR, custom)
   - **Standard API**: Simple, well-defined OCR API specification
 - **Complexity Detection**: Cheaply check whether a document needs OCR or heavier parsing — route, reject, or estimate cost before a full parse
@@ -125,31 +116,31 @@ flowchart LR
 
 ### With ocria-nano
 
-With its optional models (`lit models pull ocria-nano`), LiteParse runs a full OCR and table/layout
+With its optional models (`pdfocr models pull ocria-nano`), PdfOcr runs a full OCR and table/layout
 pipeline on CPU on pages that need it.
 
 The following numbers are from the [ocria-nano technical report](https://www.llamaindex.ai/ocria/ocria-nano-1-report.pdf):
 
 | System (CPU) | ParseBench-2 | OmniParseBench | ParseBench-1 | olmOCR-bench | BHL CER ↓ | pages/s |
 |---|---:|---:|---:|---:|---:|---:|
-| **LiteParse + ocria-nano** | **59.2** | **74.8** | **52.7** | **60.9** | **0.048** | 27.8 |
+| **PdfOcr + ocria-nano** | **59.2** | **74.8** | **52.7** | **60.9** | **0.048** | 27.8 |
 | Indra 1.1.2 | 55.1 | 70.9 | 42.6 | 60.8 | 0.062 | **29.6** |
 | Marker 2.2.0 (fast) | 52.5 | 69.8 | 40.4 | 60.8 | 0.067 | 24.7 |
-| LiteParse (Tesseract, default) | 48.7 | 42.3 | 40.5 | 45.7 | 0.275 | 14.2 |
+| PdfOcr (Tesseract, default) | 48.7 | 42.3 | 40.5 | 45.7 | 0.275 | 14.2 |
 
-ParseBench-2 v2.07 with the official `parse-bench` scorer (`parse-bench run liteparse_ocria_nano`),
+ParseBench-2 v2.07 with the official `parse-bench` scorer (`parse-bench run pdfocr_ocria_nano`),
 OmniParseBench v1.7, ParseBench-1 and olmOCR-bench with their own harnesses, BHL IMPACT character error
 rate. Throughput: 300 random ParseBench pages on a 16-vCPU container, one worker per core.
 
 ### Without ML models
 
-LiteParse is measured on multiple public Doc→Markdown benchmarks. All numbers below were produced on
+PdfOcr is measured on multiple public Doc→Markdown benchmarks. All numbers below were produced on
 this machine from one command (see [Reproducing](#reproducing-the-benchmarks)), with every tool at
-its latest release as of 2026-09-09. LiteParse and the "model-free" competitors use **no ML model at
+its latest release as of 2026-09-09. PdfOcr and the "model-free" competitors use **no ML model at
 all** (no LLM, no layout model, no GPU). All tested methods have permissive licenses and can be
 run locally with minimal dependencies.
 
-| Benchmark | Metric | LiteParse | + Tesseract OCR | + PaddleOCR | Best other model-free tool |
+| Benchmark | Metric | PdfOcr | + Tesseract OCR | + PaddleOCR | Best other model-free tool |
 |---|---|---|---:|---:|---:|
 | [ParseBench](https://github.com/run-llama/parse-bench) (2,049 docs) | Overall (mean of 5 categories) | 0.364 | 0.380 | **0.389** | pdf-inspector 0.283 |
 | [opendataloader-bench](https://github.com/opendataloader-project/opendataloader-bench) (200 docs) | Overall (NID + TEDS + MHS) | 0.886 | 0.896 | **0.901** | opendataloader 0.842 |
@@ -164,15 +155,15 @@ as on the ParseBench leaderboard.
 
 | Pipeline | Overall | Tables | Charts | Content Faithfulness | Semantic Formatting | Visual Grounding |
 |---|---:|---:|---:|---:|---:|---:|
-| **LiteParse + PaddleOCR** | 0.389 | 0.430 | 0.013 | 0.787 | 0.402 | 0.314 |
-| **LiteParse + Tesseract** | 0.380 | 0.428 | 0.012 | 0.751 | 0.399 | 0.307 |
-| **LiteParse (no OCR)** | 0.364 | 0.424 | 0.013 | 0.700 | 0.385 | 0.297 |
+| **PdfOcr + PaddleOCR** | 0.389 | 0.430 | 0.013 | 0.787 | 0.402 | 0.314 |
+| **PdfOcr + Tesseract** | 0.380 | 0.428 | 0.012 | 0.751 | 0.399 | 0.307 |
+| **PdfOcr (no OCR)** | 0.364 | 0.424 | 0.013 | 0.700 | 0.385 | 0.297 |
 | pdf-inspector 1.19 | 0.283 | 0.277 | 0.017 | 0.598 | 0.426 | 0.099 |
 | opendataloader 2.5.7 | 0.277 | 0.349 | 0.006 | 0.663 | 0.258 | 0.110 |
 | markitdown 0.1.7 | 0.185 | 0.158 | **0.020** | 0.652 | 0.001 | 0.110 |
 
 Notes:
-- **Visual Grounding** scores layout blocks with bounding boxes (`lit parse --extract-blocks`).
+- **Visual Grounding** scores layout blocks with bounding boxes (`pdfocr parse --extract-blocks`).
 - **Charts** is near zero for every tool here — none reconstruct chart data.
 </details>
 
@@ -184,9 +175,9 @@ harness's own mean.
 
 | Engine | Overall | NID | TEDS | MHS |
 |---|---:|---:|---:|---:|
-| **LiteParse + PaddleOCR** | **0.901** | **0.932** | **0.832** | **0.840** |
-| **LiteParse + Tesseract** | 0.896 | 0.928 | 0.829 | 0.828 |
-| **LiteParse (no OCR)** | 0.886 | 0.917 | 0.818 | 0.821 |
+| **PdfOcr + PaddleOCR** | **0.901** | **0.932** | **0.832** | **0.840** |
+| **PdfOcr + Tesseract** | 0.896 | 0.928 | 0.829 | 0.828 |
+| **PdfOcr (no OCR)** | 0.886 | 0.917 | 0.818 | 0.821 |
 | nutrient *(commercial)* | 0.885 | 0.925 | 0.708 | 0.819 |
 | opendataloader 2.5.7 | 0.842 | 0.912 | 0.483 | 0.757 |
 | markitdown 0.1.7 | 0.589 | 0.844 | 0.273 | 0.000 |
@@ -206,9 +197,9 @@ are 0% for every tool here; they still count in the average.
 
 | Engine | Overall | baseline | headers_footers | multi_column | table_tests | long_tiny_text | old_scans | arxiv_math | old_scans_math |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **LiteParse + PaddleOCR** | **42.2** | **99.9** | 48.7 | **69.1** | 54.0 | **46.4** | **19.4** | 0.0 | 0.0 |
-| **LiteParse + Tesseract** | 41.1 | **99.9** | 52.1 | 66.2 | 54.1 | 42.5 | 13.9 | 0.0 | 0.0 |
-| **LiteParse (no OCR)** | 39.6 | **99.9** | 55.8 | 66.3 | 52.5 | 29.2 | 13.3 | 0.0 | 0.0 |
+| **PdfOcr + PaddleOCR** | **42.2** | **99.9** | 48.7 | **69.1** | 54.0 | **46.4** | **19.4** | 0.0 | 0.0 |
+| **PdfOcr + Tesseract** | 41.1 | **99.9** | 52.1 | 66.2 | 54.1 | 42.5 | 13.9 | 0.0 | 0.0 |
+| **PdfOcr (no OCR)** | 39.6 | **99.9** | 55.8 | 66.3 | 52.5 | 29.2 | 13.3 | 0.0 | 0.0 |
 | pdf-inspector 1.19 | 33.7 | 82.9 | **62.1** | 49.7 | 43.6 | 17.6 | 13.3 | 0.0 | 0.0 |
 | opendataloader 2.5.7 | 32.5 | 86.9 | 36.6 | 63.7 | 24.9 | 34.8 | 13.3 | 0.0 | 0.0 |
 | markitdown 0.1.7 | 28.7 | 86.8 | 38.8 | 39.3 | 19.9 | 31.2 | 13.3 | 0.0 | 0.0 |
@@ -227,8 +218,8 @@ Notes:
 <summary><b>How the runs are configured</b></summary>
 
 - **Same scorer for every tool.** Each benchmark's own evaluator, unmodified. The ground truth in
-  all three corpora is plain text, so every tool including LiteParse runs with hyperlink syntax
-  off (`--no-links`); everything else is the default `lit parse --format markdown`.
+  all three corpora is plain text, so every tool including PdfOcr runs with hyperlink syntax
+  off (`--no-links`); everything else is the default `pdfocr parse --format markdown`.
 - **OCR modes.** *No OCR* is `--no-ocr`. *Tesseract* is the built-in engine with no setup.
   *PaddleOCR* is the PP-OCRv5 mobile detector and English recognizer served over the
   [OCR HTTP API](OCR_API_SPEC.md) by [`ocr/rapidocr`](ocr/rapidocr), which runs the PaddleOCR
@@ -238,17 +229,17 @@ Notes:
   2026-09-09: markitdown 0.1.7, opendataloader-pdf 2.5.7 (its non-hybrid mode),
   pdf-inspector 1.19.0. Each benchmark's own runner for the tool is used as-is. Numbers from public
   leaderboards or LLM-assisted modes are not mixed in.
-- **Machine:** Apple M2 Max, 12 cores, 32 GB. LiteParse rows: v2.14.4 (2026-09-09).
+- **Machine:** Apple M2 Max, 12 cores, 32 GB. PdfOcr rows: v2.14.4 (2026-09-09).
 
 </details>
 
 ### Reproducing the benchmarks
 
 ```sh
-./run_benchmarks.sh --liteparse-only                # all three benches, no OCR
-./run_benchmarks.sh --liteparse-only --ocr=tesseract
-( cd ocr/rapidocr && uv run server.py ) &           # then:
-./run_benchmarks.sh --liteparse-only --ocr=paddle
+./run_benchmarks.sh --pdfocr-only                # all three benches, no OCR
+./run_benchmarks.sh --pdfocr-only --ocr=tesseract
+( cd ocr/paddleocr && uv run server.py ) &           # then:
+./run_benchmarks.sh --pdfocr-only --ocr=paddle
 ./run_benchmarks.sh --competitors-only              # re-run the free competitors only
 ./run_benchmarks.sh                                 # everything
 ```
@@ -257,26 +248,19 @@ Results and a `SUMMARY.md` land in `bench_results/latest/`.
 
 ## Installation
 
-Install via your preferred package manager. All versions (except WASM) ship with the same `lit` CLI.
+Build from this checkout using the [source instructions](#building). Registry names below are the intended release names; this rebrand does not publish packages. All native packages expose the `pdfocr` CLI.
 
 | Language | Install | Library Docs |
 |----------|---------|--------------|
-| **Node.js / TypeScript** | `npm i -g @llamaindex/liteparse` | [Node.js README](packages/node/README.md) |
-| **Python** | `pip install liteparse` | [Python README](packages/python/README.md) |
-| **Rust** | `cargo install liteparse` (CLI) / `cargo add liteparse` (lib) | [Rust README (crates.io)](crates/liteparse/README.md) |
-| **Browser (WASM)** | `npm i @llamaindex/liteparse-wasm` | [WASM README](packages/wasm/README.md) |
+| **Node.js / TypeScript** | `npm i -g pdfocr` | [Node.js README](packages/node/README.md) |
+| **Python** | `pip install pdfocr` | [Python README](packages/python/README.md) |
+| **Rust** | `cargo install pdfocr` (CLI) / `cargo add pdfocr` (lib) | [Rust README (crates.io)](crates/pdfocr/README.md) |
+| **Browser (WASM)** | `npm i pdfocr-wasm` | [WASM README](packages/wasm/README.md) |
 
 ### Agent Skill
 
-You can use `liteparse` as an agent skill, downloading it with the `skills` CLI tool:
-
-```bash
-npx skills add run-llama/llamaparse-agent-skills --skill liteparse
-```
-
-Or copy-pasting the [`SKILL.md`](https://github.com/run-llama/llamaparse-agent-skills/blob/main/skills/liteparse/SKILL.md) file to your own skills setup.
-
-See the [Agent Skill guide](https://developers.llamaindex.ai/liteparse/guides/agent-skill/?utm_source=github&utm_medium=liteparse) for requirements and usage patterns.
+Coding agents can use the `pdfocr` CLI directly; see the [agent guide](docs/src/content/docs/pdfocr/guides/agent-skill.md).
+The upstream agent skill is a separate project and still uses its original command names.
 
 ## CLI Usage
 
@@ -286,64 +270,64 @@ The CLI is the same across all installations (`npm`, `pip`, `cargo install`).
 
 ```bash
 # Basic parsing
-lit parse document.pdf
+pdfocr parse document.pdf
 
 # Parse to Markdown — headings, tables, lists, images, links
-lit parse document.pdf --format markdown -o output.md
+pdfocr parse document.pdf --format markdown -o output.md
 
 # Parse with specific format
-lit parse document.pdf --format json -o output.json
+pdfocr parse document.pdf --format json -o output.json
 
 # Parse specific pages
-lit parse document.pdf --target-pages "1-5,10,15-20"
+pdfocr parse document.pdf --target-pages "1-5,10,15-20"
 
 # Parse without OCR
-lit parse document.pdf --no-ocr
+pdfocr parse document.pdf --no-ocr
 
 # Include page-scoped vector path data in JSON
-lit parse document.pdf --format json --extract-vector-graphics
+pdfocr parse document.pdf --format json --extract-vector-graphics
 
 # Include rich per-item PDF text metadata
-lit parse document.pdf --format json --extract-text-metadata
+pdfocr parse document.pdf --format json --extract-text-metadata
 
 # Include page annotations in structured JSON
-lit parse document.pdf --format json --extract-annotations
+pdfocr parse document.pdf --format json --extract-annotations
 
 # Include AcroForm widget fields and values (repairs orphaned widgets in memory)
-lit parse document.pdf --format json --extract-form-fields
+pdfocr parse document.pdf --format json --extract-form-fields
 
 # Parse a remote PDF
-curl -sL https://example.com/report.pdf | lit parse -
+curl -sL https://example.com/report.pdf | pdfocr parse -
 ```
 
 ### Markdown Output
 
-LiteParse can render documents directly to Markdown. This means reconstructing headings,
+PdfOcr can render documents directly to Markdown. This means reconstructing headings,
 tables, lists, images, and links from the spatial layout. This is ideal for
 feeding documents to LLMs and RAG pipelines. This mode is purely heuristics and rule-based,
 so complex documents may not render perfectly, but it will be fast.
 
 ```bash
 # Render to Markdown
-lit parse document.pdf --format markdown -o output.md
+pdfocr parse document.pdf --format markdown -o output.md
 
 # Strip images instead of emitting placeholders
-lit parse document.pdf --format markdown --image-mode off
+pdfocr parse document.pdf --format markdown --image-mode off
 
 # Extract embedded images to disk and reference them from the markdown
-lit parse document.pdf --format markdown --image-mode embed --extract-images --image-output-dir ./images
+pdfocr parse document.pdf --format markdown --image-mode embed --extract-images --image-output-dir ./images
 
 # Extract image bytes and metadata without changing Markdown image handling
-lit parse document.pdf --format json --extract-images
+pdfocr parse document.pdf --format json --extract-images
 
 # Emit link text as plain text (no [text](url) syntax)
-lit parse document.pdf --format markdown --no-links
+pdfocr parse document.pdf --format markdown --no-links
 
 # Include tagged-PDF logical structure in JSON
-lit parse document.pdf --format json --extract-structure-tree
+pdfocr parse document.pdf --format json --extract-structure-tree
 
 # Include the classified layout blocks (with bounding boxes) in JSON
-lit parse document.pdf --format json --extract-blocks
+pdfocr parse document.pdf --format json --extract-blocks
 ```
 
 Image handling is controlled by `--image-mode`:
@@ -366,7 +350,7 @@ mode controls presentation only; placeholder refs are still discovered without b
 
 > Markdown reconstruction quality varies with document complexity. For the
 > hardest documents (dense tables, multi-column layouts, scans),
-> [LlamaParse](https://developers.llamaindex.ai/python/cloud/llamaparse/?utm_source=github&utm_medium=liteparse)
+> [LlamaParse](https://developers.llamaindex.ai/python/cloud/llamaparse/)
 > remains the most accurate option.
 
 ### Vector Graphics
@@ -382,7 +366,7 @@ Enable it with `--extract-vector-graphics`, Rust/Python
 - `lines`: compatible horizontal/vertical segments merged using stroke width
   and paint colors, with top-left 72-DPI viewport coordinates.
 
-The representation follows LlamaParse PDFium path extraction; LiteParse calls
+The representation follows LlamaParse PDFium path extraction; PdfOcr calls
 the shape rectangle `bbox` rather than PDFium's `coords`, and uses `width` /
 `height` rather than `w` / `h`. The field is absent (or `None`/`undefined`) by
 default. Diagonal and curved segments are represented by their parent shape but
@@ -483,13 +467,13 @@ documents to different pipelines, rejecting ones you can't handle, or estimating
 
 ```bash
 # Print the complexity verdict and per-page JSON
-lit is-complex document.pdf
+pdfocr is-complex document.pdf
 
 # Use as a shell predicate — only parse with --no-ocr when the document is simple
-lit is-complex document.pdf --quiet && lit parse document.pdf --no-ocr
+pdfocr is-complex document.pdf --quiet && pdfocr parse document.pdf --no-ocr
 
 # List the pages that need OCR
-lit is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_number]'
+pdfocr is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_number]'
 ```
 
 It always prints per-page JSON to **stdout**, a human-readable verdict to **stderr**, and
@@ -502,7 +486,7 @@ list of `reasons` (`scanned`, `no-text`, `sparse-text`, `embedded-images`, `garb
 Parse an entire directory of documents:
 
 ```bash
-lit batch-parse ./input-directory ./output-directory
+pdfocr batch-parse ./input-directory ./output-directory
 ```
 
 ### Generate Screenshots
@@ -511,13 +495,13 @@ Screenshots are essential for LLM agents to extract visual information that text
 
 ```bash
 # Screenshot all pages
-lit screenshot document.pdf -o ./screenshots
+pdfocr screenshot document.pdf -o ./screenshots
 
 # Screenshot specific pages
-lit screenshot document.pdf --target-pages "1,3,5" -o ./screenshots
+pdfocr screenshot document.pdf --target-pages "1,3,5" -o ./screenshots
 
 # Custom DPI
-lit screenshot document.pdf --dpi 300 -o ./screenshots
+pdfocr screenshot document.pdf --dpi 300 -o ./screenshots
 ```
 
 ### CLI Reference
@@ -525,7 +509,7 @@ lit screenshot document.pdf --dpi 300 -o ./screenshots
 #### Parse Command
 
 ```
-lit parse [OPTIONS] <file>
+pdfocr parse [OPTIONS] <file>
 
 Options:
   -o, --output <file>          Output file path
@@ -559,17 +543,17 @@ Options:
 #### Models Command
 
 ```
-lit models pull <name>[@version] [--from <dir>] [-q]   Download (or install from <dir>) a model package
-lit models list                                         Show installed model packages
-lit models rm <name>                                    Remove an installed model package
+pdfocr models pull <name>[@version] [--from <dir>] [-q]   Download (or install from <dir>) a model package
+pdfocr models list                                         Show installed model packages
+pdfocr models rm <name>                                    Remove an installed model package
 ```
 
-The one package is `ocria-nano` (see [ocria-nano](#optional-ocria-nano-liteparses-own-models)).
+The one package is `ocria-nano` (see [ocria-nano](#optional-ocria-nano-pdfocrs-own-models)).
 
 #### Batch Parse Command
 
 ```
-lit batch-parse [OPTIONS] <input-dir> <output-dir>
+pdfocr batch-parse [OPTIONS] <input-dir> <output-dir>
 
 Options:
       --format <format>        Output format: json|text|markdown [default: text]
@@ -590,7 +574,7 @@ Options:
 #### Screenshot Command
 
 ```
-lit screenshot [OPTIONS] <file>
+pdfocr screenshot [OPTIONS] <file>
 
 Options:
   -o, --output-dir <dir>       Output directory [default: ./screenshots]
@@ -604,7 +588,7 @@ Options:
 #### Is-Complex Command
 
 ```
-lit is-complex [OPTIONS] <file>
+pdfocr is-complex [OPTIONS] <file>
 
 Options:
       --compact                Emit dense, whitespace-free JSON instead of pretty-printed
@@ -625,59 +609,59 @@ when any page needs OCR, so it composes as a shell predicate.
 Tesseract is bundled and works out of the box:
 
 ```bash
-lit parse document.pdf                    # OCR enabled by default
-lit parse document.pdf --ocr-language fra # Specify language
-lit parse document.pdf --no-ocr           # Disable OCR
+pdfocr parse document.pdf                    # OCR enabled by default
+pdfocr parse document.pdf --ocr-language fra # Specify language
+pdfocr parse document.pdf --no-ocr           # Disable OCR
 ```
 
 For offline or air-gapped environments, set `TESSDATA_PREFIX` to a directory containing pre-downloaded `.traineddata` files:
 
 ```bash
 export TESSDATA_PREFIX=/path/to/tessdata
-lit parse document.pdf --ocr-language eng
+pdfocr parse document.pdf --ocr-language eng
 ```
 
 Or pass the path directly:
 
 ```bash
-lit parse document.pdf --tessdata-path /path/to/tessdata
+pdfocr parse document.pdf --tessdata-path /path/to/tessdata
 ```
 
-### Optional: ocria-nano (LiteParse's own models)
+### Optional: ocria-nano (PdfOcr's own models)
 
-ocria-nano is LiteParse's own model package: a text-line detector, a script router, four
+ocria-nano is PdfOcr's own model package: a text-line detector, a script router, four
 recognizers (Latin, CJK, right-to-left, and a world-script model covering about 17 more scripts) and
 LayoutNet, a learned table and layout model. Everything runs in-process on CPU through ONNX Runtime,
 which is downloaded with the models. It is opt-in, the models are not bundled and are licensed
-separately from LiteParse.
+separately from PdfOcr.
 
 ```bash
-lit models pull ocria-nano     # once: models + ONNX Runtime, checked against pinned sha256 (60-75 MB)
-lit parse scan.pdf             # ocria-nano is now the OCR backend
-lit parse scan.pdf --ocr-backend tesseract   # back to Tesseract for one run
-lit models list                # installed packages
-lit models rm ocria-nano       # remove
+pdfocr models pull ocria-nano     # once: models + ONNX Runtime, checked against pinned sha256 (60-75 MB)
+pdfocr parse scan.pdf             # ocria-nano is now the OCR backend
+pdfocr parse scan.pdf --ocr-backend tesseract   # back to Tesseract for one run
+pdfocr models list                # installed packages
+pdfocr models rm ocria-nano       # remove
 ```
 
 - Once pulled, ocria-nano is the default backend and pages are rendered at 250 dpi (150 with
   Tesseract); `--dpi` overrides it. LayoutNet runs whenever ocria-nano is the backend, also with
   `--no-ocr`.
-- Offline / air-gapped machines: `lit models pull ocria-nano --from <dir>` installs from a directory
-  holding the package files. `LITEPARSE_MODEL_DIR` moves the model directory (default
-  `~/.cache/liteparse/models`), and `ORT_DYLIB_PATH` points at an existing ONNX Runtime library.
+- Offline / air-gapped machines: `pdfocr models pull ocria-nano --from <dir>` installs from a directory
+  holding the package files. `PDFOCR_MODEL_DIR` moves the model directory (default
+  `~/.cache/pdfocr/models`), and `ORT_DYLIB_PATH` points at an existing ONNX Runtime library.
 - `--ocr-language` applies to Tesseract only: ocria-nano detects the script of each line itself.
 - From Python and Node.js:
 
 ```python
-from liteparse import LiteParse, models
+from pdfocr import PdfOcr, models
 models.pull("ocria-nano")
-LiteParse(ocr_backend="ocria-nano").parse("scan.pdf")
+PdfOcr(ocr_backend="ocria-nano").parse("scan.pdf")
 ```
 
 ```typescript
-import { LiteParse, models } from "@llamaindex/liteparse";
+import { PdfOcr, models } from "pdfocr";
 models.pull("ocria-nano");
-await new LiteParse({ ocrBackend: "ocria-nano" }).parse("scan.pdf");
+await new PdfOcr({ ocrBackend: "ocria-nano" }).parse("scan.pdf");
 ```
 
 - In the browser and on edge runtimes, the WASM package runs the same models: see
@@ -690,7 +674,7 @@ For higher accuracy or better performance, you can use an HTTP OCR server. We pr
 - [EasyOCR](ocr/easyocr/README.md)
 - [PaddleOCR](ocr/paddleocr/README.md)
 
-You can integrate any OCR service by implementing the simple LiteParse OCR API specification (see [`OCR_API_SPEC.md`](OCR_API_SPEC.md)).
+You can integrate any OCR service by implementing the simple PdfOcr OCR API specification (see [`OCR_API_SPEC.md`](OCR_API_SPEC.md)).
 
 The API requires:
 - POST `/ocr` endpoint
@@ -699,7 +683,7 @@ The API requires:
 
 ## Multi-Format Input Support
 
-LiteParse supports **automatic conversion** of various document formats to PDF before parsing.
+PdfOcr supports **automatic conversion** of various document formats to PDF before parsing.
 
 ### Supported Input Formats
 
@@ -742,11 +726,11 @@ server requires authentication.
 | Variable | Description |
 |----------|-------------|
 | `TESSDATA_PREFIX` | Path to a directory containing Tesseract `.traineddata` files. Used for offline/air-gapped environments. |
-| `LITEPARSE_MODEL_DIR` | Directory for optional model packages (`lit models`); default `~/.cache/liteparse/models` (`%LOCALAPPDATA%\liteparse\models` on Windows). |
-| `ORT_DYLIB_PATH` | An ONNX Runtime shared library to use for ocria-nano instead of the one `lit models pull` installs. |
+| `PDFOCR_MODEL_DIR` | Directory for optional model packages (`pdfocr models`); default `~/.cache/pdfocr/models` (`%LOCALAPPDATA%\pdfocr\models` on Windows). |
+| `ORT_DYLIB_PATH` | An ONNX Runtime shared library to use for ocria-nano instead of the one `pdfocr models pull` installs. |
 | `HF_TOKEN` | Hugging Face token, sent only to huggingface.co when pulling models (needed for a private mirror only). |
 | `HF_HOME` | Location of the Hugging Face token cache when `HF_TOKEN` is unset. |
-| `LITEPARSE_FONT_DB_DIR` | Directory for an optional font database used during parsing. |
+| `PDFOCR_FONT_DB_DIR` | Directory for an optional font database used during parsing. |
 | `PDFIUM_LIB_PATH` | Directory containing a local PDFium library for runtime loading. Set `PDFIUM_INCLUDE_PATH` as well to use the local installation when building. |
 
 ## Development
@@ -755,10 +739,10 @@ The project is a Rust workspace with the core library and language-specific bind
 
 ```
 crates/
-├── liteparse/          # Core library + CLI binary
-├── liteparse-napi/     # Node.js bindings (napi-rs)
-├── liteparse-python/   # Python bindings (PyO3)
-├── liteparse-wasm/     # WASM bindings (wasm-bindgen)
+├── pdfocr/          # Core library + CLI binary
+├── pdfocr-napi/     # Node.js bindings (napi-rs)
+├── pdfocr-python/   # Python bindings (PyO3)
+├── pdfocr-wasm/     # WASM bindings (wasm-bindgen)
 ├── pdfium/             # PDFium Rust wrapper
 └── pdfium-sys/         # PDFium FFI bindings
 packages/
@@ -800,16 +784,16 @@ checks the converted document's content directly.
 
 ```bash
 # Build and test the core CLI
-cargo build --release -p liteparse
-cargo test -p liteparse
-./target/release/lit parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1
+cargo build --release -p pdfocr
+cargo test -p pdfocr
+./target/release/pdfocr parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1
 ```
 
 ```bash
 # Build Node.js bindings
 cd packages/node
 npm install --no-save --ignore-scripts
-rm -rf node_modules/@llamaindex/liteparse-*
+rm -rf node_modules/pdfocr-*
 npm run build
 npm test
 ```

@@ -1,7 +1,7 @@
 [project]
-name = "minicpm-ocr-liteparse"
+name = "minicpm-ocr-pdfocr"
 version = "0.1.0"
-description = "MiniCPM-OCR server conforming to the LiteParse OCR API"
+description = "MiniCPM-OCR server conforming to the PdfOcr OCR API"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [

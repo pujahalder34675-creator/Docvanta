@@ -1,3 +1,7 @@
+# pdfocr — upstream release history
+
+The entries below record LiteParse releases before this fork was rebranded. Original names, author credits, and links are intentionally preserved.
+
 # @llamaindex/liteparse
 
 ## 1.5.3

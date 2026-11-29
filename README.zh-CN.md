@@ -1,31 +1,22 @@
-# LiteParse
+# pdfocr
 
-[![CI](https://github.com/run-llama/liteparse/actions/workflows/ci.yml/badge.svg)](https://github.com/run-llama/liteparse/actions/workflows/ci.yml)
-|
-[![Crates.io version](https://img.shields.io/crates/v/liteparse.svg)](https://crates.io/crates/liteparse)
-|
-[![npm version](https://img.shields.io/npm/v/@llamaindex/liteparse.svg)](https://www.npmjs.com/package/@llamaindex/liteparse)
-|
-[![wasm version](https://img.shields.io/npm/v/@llamaindex/liteparse-wasm.svg)](https://www.npmjs.com/package/@llamaindex/liteparse-wasm)
-|
-[![PyPI version](https://img.shields.io/pypi/v/liteparse.svg)](https://pypi.org/project/liteparse/)
-|
+[![CI](https://github.com/pujahalder34675-creator/pdfocr/actions/workflows/ci.yml/badge.svg)](https://github.com/pujahalder34675-creator/pdfocr/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 |
-[文档](https://developers.llamaindex.ai/liteparse/)
+[文档](https://github.com/pujahalder34675-creator/pdfocr/tree/main/docs/src/content/docs/pdfocr/)
 
 [English](README.md) | 简体中文
 
 <img src="https://github.com/user-attachments/assets/07ba6a82-6bb1-4dea-b0ef-cad7df7d1622" alt="out" width="600">
 
-> 在找 LiteParse V1？请访问 [旧版代码仓库](https://github.com/run-llama/liteparse/tree/logan/liteparse-v1)。
+> 在找上游 LiteParse V1？请访问 [旧版代码仓库](https://github.com/run-llama/liteparse/tree/logan/liteparse-v1)。
 
-LiteParse 是一款独立的开源 PDF 解析工具，专注于**快速、轻量**的文档解析。它能输出高质量的、带有标注（bounding box）的空间文本信息，无需依赖任何闭源大模型或云端服务，所有处理都在本地完成。
+PdfOcr 是一款独立的开源 PDF 解析工具，专注于**快速、轻量**的文档解析。它能输出高质量的、带有标注（bounding box）的空间文本信息，无需依赖任何闭源大模型或云端服务，所有处理都在本地完成。
 
 **本地解析能力不够用？**
-对于复杂文档（密集表格、多栏布局、图表、手写文字或扫描版 PDF），我们的云端文档解析工具 [LlamaParse](https://developers.llamaindex.ai/python/cloud/llamaparse/?utm_source=github&utm_medium=liteparse) 能给出明显更好的结果。它专为生产级文档处理流水线设计，会替你搞定那些棘手的情况，让模型直接拿到干净、结构化的数据和 markdown。
+对于复杂文档（密集表格、多栏布局、图表、手写文字或扫描版 PDF），LlamaIndex 的独立云端文档解析工具 [LlamaParse](https://developers.llamaindex.ai/python/cloud/llamaparse/) 能给出明显更好的结果。它专为生产级文档处理流水线设计，会替你搞定那些棘手的情况，让模型直接拿到干净、结构化的数据和 markdown。
 
->  [免费注册 LlamaParse](https://cloud.llamaindex.ai?utm_source=github&utm_medium=liteparse)
+>  [免费注册 LlamaParse](https://cloud.llamaindex.ai)
 
 ## 概览
 
@@ -113,24 +104,19 @@ flowchart LR
 
 ## 安装
 
-可通过你常用的包管理器安装。除 WASM 之外，所有版本都附带相同的 `lit` 命令行工具。
+可通过你常用的包管理器安装。除 WASM 之外，所有版本都附带相同的 `pdfocr` 命令行工具。
 
 | 语言 | 安装命令 | 库文档 |
 |----------|---------|--------------|
-| **Node.js / TypeScript** | `npm i @llamaindex/liteparse` | [Node.js README](packages/node/README.md) |
-| **Python** | `pip install liteparse` | [Python README](packages/python/README.md) |
-| **Rust** | `cargo install liteparse`（CLI）/ `cargo add liteparse`（库） | [Rust README（crates.io）](crates/liteparse/README.md) |
-| **浏览器（WASM）** | `npm i @llamaindex/liteparse-wasm` | [WASM README](packages/wasm/README.md) |
+| **Node.js / TypeScript** | `npm i pdfocr` | [Node.js README](packages/node/README.md) |
+| **Python** | `pip install pdfocr` | [Python README](packages/python/README.md) |
+| **Rust** | `cargo install pdfocr`（CLI）/ `cargo add pdfocr`（库） | [Rust README（crates.io）](crates/pdfocr/README.md) |
+| **浏览器（WASM）** | `npm i pdfocr-wasm` | [WASM README](packages/wasm/README.md) |
 
 ### Agent Skill
 
-你也可以把 `liteparse` 当作 agent skill 使用，通过 `skills` CLI 工具下载：
-
-```bash
-npx skills add run-llama/llamaparse-agent-skills --skill liteparse
-```
-
-或者直接把 [`SKILL.md`](https://github.com/run-llama/llamaparse-agent-skills/blob/main/skills/liteparse/SKILL.md) 文件复制到你自己的 skills 目录中。
+Coding agents can use the `pdfocr` CLI directly; see the [agent guide](docs/src/content/docs/pdfocr/guides/agent-skill.md).
+The upstream agent skill is a separate project and still uses its original command names.
 
 ## 命令行用法
 
@@ -140,19 +126,19 @@ npx skills add run-llama/llamaparse-agent-skills --skill liteparse
 
 ```bash
 # 基本解析
-lit parse document.pdf
+pdfocr parse document.pdf
 
 # 指定输出格式
-lit parse document.pdf --format json -o output.json
+pdfocr parse document.pdf --format json -o output.json
 
 # 只解析特定页
-lit parse document.pdf --target-pages "1-5,10,15-20"
+pdfocr parse document.pdf --target-pages "1-5,10,15-20"
 
 # 关闭 OCR
-lit parse document.pdf --no-ocr
+pdfocr parse document.pdf --no-ocr
 
 # 解析远程 PDF
-curl -sL https://example.com/report.pdf | lit parse -
+curl -sL https://example.com/report.pdf | pdfocr parse -
 ```
 
 ### 批量解析
@@ -160,7 +146,7 @@ curl -sL https://example.com/report.pdf | lit parse -
 对整个目录中的文档进行批量解析：
 
 ```bash
-lit batch-parse ./input-directory ./output-directory
+pdfocr batch-parse ./input-directory ./output-directory
 ```
 
 ### 生成截图
@@ -169,13 +155,13 @@ lit batch-parse ./input-directory ./output-directory
 
 ```bash
 # 截图所有页
-lit screenshot document.pdf -o ./screenshots
+pdfocr screenshot document.pdf -o ./screenshots
 
 # 只截特定页
-lit screenshot document.pdf --target-pages "1,3,5" -o ./screenshots
+pdfocr screenshot document.pdf --target-pages "1,3,5" -o ./screenshots
 
 # 自定义 DPI
-lit screenshot document.pdf --dpi 300 -o ./screenshots
+pdfocr screenshot document.pdf --dpi 300 -o ./screenshots
 ```
 
 ### 命令行参考
@@ -183,7 +169,7 @@ lit screenshot document.pdf --dpi 300 -o ./screenshots
 #### Parse 命令
 
 ```
-lit parse [OPTIONS] <file>
+pdfocr parse [OPTIONS] <file>
 
 Options:
   -o, --output <file>          Output file path
@@ -205,7 +191,7 @@ Options:
 #### Batch Parse 命令
 
 ```
-lit batch-parse [OPTIONS] <input-dir> <output-dir>
+pdfocr batch-parse [OPTIONS] <input-dir> <output-dir>
 
 Options:
       --format <format>        Output format: json|text [default: text]
@@ -226,7 +212,7 @@ Options:
 #### Screenshot 命令
 
 ```
-lit screenshot [OPTIONS] <file>
+pdfocr screenshot [OPTIONS] <file>
 
 Options:
   -o, --output-dir <dir>       Output directory [default: ./screenshots]
@@ -244,22 +230,22 @@ Options:
 Tesseract 已经随库打包，开箱即用：
 
 ```bash
-lit parse document.pdf                    # 默认启用 OCR
-lit parse document.pdf --ocr-language fra # 指定识别语言
-lit parse document.pdf --no-ocr           # 关闭 OCR
+pdfocr parse document.pdf                    # 默认启用 OCR
+pdfocr parse document.pdf --ocr-language fra # 指定识别语言
+pdfocr parse document.pdf --no-ocr           # 关闭 OCR
 ```
 
 如果运行在离线或内网隔离环境，可以把 `TESSDATA_PREFIX` 指向一个预先准备好的、放有 `.traineddata` 文件的目录：
 
 ```bash
 export TESSDATA_PREFIX=/path/to/tessdata
-lit parse document.pdf --ocr-language eng
+pdfocr parse document.pdf --ocr-language eng
 ```
 
 也可以直接通过命令行参数传入路径：
 
 ```bash
-lit parse document.pdf --tessdata-path /path/to/tessdata
+pdfocr parse document.pdf --tessdata-path /path/to/tessdata
 ```
 
 ### 可选方案：HTTP OCR 服务
@@ -269,7 +255,7 @@ lit parse document.pdf --tessdata-path /path/to/tessdata
 - [EasyOCR](ocr/easyocr/README.md)
 - [PaddleOCR](ocr/paddleocr/README.md)
 
-你也可以通过实现 LiteParse 简洁的 OCR API 规范（参考 [`OCR_API_SPEC.md`](OCR_API_SPEC.md)）来接入任何 OCR 服务。
+你也可以通过实现 PdfOcr 简洁的 OCR API 规范（参考 [`OCR_API_SPEC.md`](OCR_API_SPEC.md)）来接入任何 OCR 服务。
 
 接口要求：
 - 提供 POST `/ocr` 端点
@@ -278,7 +264,7 @@ lit parse document.pdf --tessdata-path /path/to/tessdata
 
 ## 多格式输入支持
 
-LiteParse 支持**自动将多种文档格式转换为 PDF** 后再解析。
+PdfOcr 支持**自动将多种文档格式转换为 PDF** 后再解析。
 
 ### 支持的输入格式
 
@@ -317,10 +303,10 @@ choco install libreoffice-fresh
 
 ```
 crates/
-├── liteparse/          # 核心库 + CLI 二进制
-├── liteparse-napi/     # Node.js 绑定（napi-rs）
-├── liteparse-python/   # Python 绑定（PyO3）
-├── liteparse-wasm/     # WASM 绑定（wasm-bindgen）
+├── pdfocr/          # 核心库 + CLI 二进制
+├── pdfocr-napi/     # Node.js 绑定（napi-rs）
+├── pdfocr-python/   # Python 绑定（PyO3）
+├── pdfocr-wasm/     # WASM 绑定（wasm-bindgen）
 ├── pdfium/             # PDFium 的 Rust 封装
 └── pdfium-sys/         # PDFium FFI 绑定
 packages/
@@ -333,7 +319,7 @@ packages/
 
 ```bash
 # 构建 CLI
-cargo build --release -p liteparse
+cargo build --release -p pdfocr
 
 # 构建 Node.js 绑定
 cd packages/node && npm run build
@@ -353,7 +339,7 @@ Apache 2.0
 
 ## 鸣谢
 
-LiteParse 构建在以下项目之上：
+PdfOcr 构建在以下项目之上：
 
 - [PDFium](https://pdfium.googlesource.com/pdfium/) —— PDF 渲染与文本提取
 - [Tesseract](https://github.com/tesseract-ocr/tesseract) —— OCR 引擎（通过 tesseract-rs 接入）

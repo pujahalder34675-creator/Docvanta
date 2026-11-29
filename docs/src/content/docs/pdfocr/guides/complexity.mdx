@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-The `is_complex` command in LiteParse checks whether a document is "complex". This means looking for images, broken/garbled text, large amounts of vector graphics, and sparse text.
+The `is_complex` command in PdfOcr checks whether a document is "complex". This means looking for images, broken/garbled text, large amounts of vector graphics, and sparse text.
 
 Use it to:
 
@@ -57,7 +57,7 @@ Layout complexity is deliberately **separate from `needs_ocr`**. A crisp, fully-
 ## CLI
 
 ```bash
-lit is-complex document.pdf
+pdfocr is-complex document.pdf
 ```
 
 The command always prints per-page JSON to **stdout**, a human-readable verdict to **stderr**, and sets its **exit code** to reflect the result — so you can consume it however fits your workflow.
@@ -102,13 +102,13 @@ The exit code is **non-zero when any page needs OCR**, so the command works as a
 
 ```bash
 # Only parse with --no-ocr when the document is simple
-lit is-complex document.pdf --quiet && lit parse document.pdf --no-ocr
+pdfocr is-complex document.pdf --quiet && pdfocr parse document.pdf --no-ocr
 ```
 
 Pipe the JSON into `jq` to act on individual pages. The example below will list the page numbers that need OCR:
 
 ```bash
-lit is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_number]'
+pdfocr is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_number]'
 ```
 
 ### Options
@@ -123,15 +123,15 @@ lit is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_nu
 
 ### Inline with a parse
 
-`lit is-complex` is a standalone pre-parse pass. If you're parsing the document anyway and just want the signals alongside the content, pass `--complexity` to `lit parse` instead — it adds a `complexity` object to each page of the JSON output, with the same fields described here.
+`pdfocr is-complex` is a standalone pre-parse pass. If you're parsing the document anyway and just want the signals alongside the content, pass `--complexity` to `pdfocr parse` instead — it adds a `complexity` object to each page of the JSON output, with the same fields described here.
 
 ```bash
-lit parse document.pdf --format json --complexity
+pdfocr parse document.pdf --format json --complexity
 ```
 
 This is off by default: computing layout signals requires the full spatial projection, so it only runs when you ask for it.
 
-> `lit is-complex` always populates `layout`. Within `lit parse`, the `complexity` object (and its `layout`) appears only when `--complexity` is set.
+> `pdfocr is-complex` always populates `layout`. Within `pdfocr parse`, the `complexity` object (and its `layout`) appears only when `--complexity` is set.
 
 ## Library
 
@@ -141,9 +141,9 @@ The same check is available programmatically. It returns one entry per page.
 <TabItem label="TypeScript" value="typescript">
 
 ```typescript
-import { LiteParse } from "@llamaindex/liteparse";
+import { PdfOcr } from "pdfocr";
 
-const parser = new LiteParse({ ocrEnabled: false });
+const parser = new PdfOcr({ ocrEnabled: false });
 const pages = await parser.isComplex("document.pdf");
 
 const complex = pages.some((p) => p.needsOcr);
@@ -165,9 +165,9 @@ for (const page of pages.filter((p) => p.needsOcr)) {
 <TabItem label="Python" value="python">
 
 ```python
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 
-parser = LiteParse(ocr_enabled=False)
+parser = PdfOcr(ocr_enabled=False)
 pages = parser.is_complex("document.pdf")
 
 if any(p.needs_ocr for p in pages):
@@ -187,9 +187,9 @@ for page in pages:
 <TabItem label="Browser (WASM)" value="wasm">
 
 ```javascript
-import { LiteParse } from "@llamaindex/liteparse-wasm";
+import { PdfOcr } from "pdfocr-wasm";
 
-const parser = new LiteParse();
+const parser = new PdfOcr();
 const pages = await parser.isComplex(pdfBytes); // Uint8Array
 
 const complex = pages.some((p) => p.needsOcr);
@@ -223,6 +223,6 @@ Every entry includes the raw signals behind the verdict, so you can apply your o
 
 ## Next steps
 
-- [OCR configuration](/liteparse/guides/ocr/): Set up the OCR backend you route complex documents to.
-- [Library usage](/liteparse/guides/library-usage/): Full programmatic API for TypeScript and Python.
-- [CLI reference](/liteparse/cli-reference/): Complete command and option reference.
+- [OCR configuration](/pdfocr/guides/ocr/): Set up the OCR backend you route complex documents to.
+- [Library usage](/pdfocr/guides/library-usage/): Full programmatic API for TypeScript and Python.
+- [CLI reference](/pdfocr/cli-reference/): Complete command and option reference.

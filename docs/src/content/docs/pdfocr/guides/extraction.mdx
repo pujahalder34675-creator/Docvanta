@@ -1,11 +1,11 @@
 ---
 title: Extraction Options
-description: Opt-in flags that add images, vector graphics, annotations, form fields, structure trees, layout blocks, and typography metadata to LiteParse output.
+description: Opt-in flags that add images, vector graphics, annotations, form fields, structure trees, layout blocks, and typography metadata to PdfOcr output.
 sidebar:
   order: 3
 ---
 
-By default, LiteParse returns text, geometry, and page metadata. Everything a PDF *can* carry beyond that (embedded images, vector art, annotations, form fields, tagged-structure trees, per-glyph typography) is **opt-in**, behind its own flag.
+By default, PdfOcr returns text, geometry, and page metadata. Everything a PDF *can* carry beyond that (embedded images, vector art, annotations, form fields, tagged-structure trees, per-glyph typography) is **opt-in**, behind its own flag.
 
 This keeps the default output shape small, stable, and cheap to produce. It also means that if you're looking for data you know is in the file and don't see it in the output, you're probably missing a flag.
 
@@ -27,7 +27,7 @@ This keeps the default output shape small, stable, and cheap to produce. It also
 | `include_complexity` / `--complexity` | `includeComplexity` | `pages[].complexity` |
 | `emit_word_boxes` *(no CLI flag)* | `emitWordBoxes` | `TextItem.words` (bindings only) |
 
-One toggle is **on** by default: `extract_links` (`--no-links` to disable). See the [Markdown guide](/liteparse/guides/markdown/).
+One toggle is **on** by default: `extract_links` (`--no-links` to disable). See the [Markdown guide](/pdfocr/guides/markdown/).
 
 ## Enabling options
 
@@ -35,9 +35,9 @@ One toggle is **on** by default: `extract_links` (`--no-links` to disable). See 
 <TabItem label="TypeScript" value="typescript">
 
 ```typescript
-import { LiteParse } from "@llamaindex/liteparse";
+import { PdfOcr } from "pdfocr";
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   outputFormat: "json",
   extractImages: true,
   extractFormFields: true,
@@ -52,9 +52,9 @@ const result = await parser.parse("form.pdf");
 <TabItem label="Python" value="python">
 
 ```python
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 
-parser = LiteParse(
+parser = PdfOcr(
     output_format="json",
     extract_images=True,
     extract_form_fields=True,
@@ -69,9 +69,9 @@ result = parser.parse("form.pdf")
 <TabItem label="Rust" value="rust">
 
 ```rust
-use liteparse::{LiteParse, LiteParseConfig, OutputFormat};
+use pdfocr::{PdfOcr, PdfOcrConfig, OutputFormat};
 
-let config = LiteParseConfig {
+let config = PdfOcrConfig {
     output_format: OutputFormat::Json,
     extract_images: true,
     extract_form_fields: true,
@@ -80,14 +80,14 @@ let config = LiteParseConfig {
     ..Default::default()
 };
 
-let result = LiteParse::new(config).parse("form.pdf").await?;
+let result = PdfOcr::new(config).parse("form.pdf").await?;
 ```
 
 </TabItem>
 <TabItem label="CLI" value="cli">
 
 ```bash
-lit parse form.pdf --format json \
+pdfocr parse form.pdf --format json \
   --extract-images \
   --extract-form-fields \
   --extract-annotations \
@@ -102,7 +102,7 @@ lit parse form.pdf --format json \
 `extract_images` decodes embedded raster images and returns their bytes and metadata in a document-level `images` array. Pair it with `image_output_dir` to write each image to disk instead of holding it in memory.
 
 ```bash
-lit parse report.pdf --format json --extract-images --image-output-dir ./images
+pdfocr parse report.pdf --format json --extract-images --image-output-dir ./images
 ```
 
 ```json
@@ -129,7 +129,7 @@ Notes:
 - `image_output_dir` **requires** `extract_images` — setting it alone is a config error. `image_mode: "embed"` also implies extraction, for backwards compatibility.
 - `duplicate_of` is set when the same image appears more than once in the document; the duplicate points at the canonical entry's `id` rather than re-storing the pixels.
 - `image_error_count` counts images that failed to decode. It is omitted when zero.
-- This is separate from `image_mode`, which only controls how image *references* are written into markdown. See the [Markdown guide](/liteparse/guides/markdown/).
+- This is separate from `image_mode`, which only controls how image *references* are written into markdown. See the [Markdown guide](/pdfocr/guides/markdown/).
 
 ## Vector graphics
 
@@ -223,7 +223,7 @@ Only `subtype` is always present; every other key is omitted when the annotation
 
 For **XFA**-based forms (a different, XML-based form technology), use `extract_xfa_packets` instead, which returns the raw XFA packets at document level.
 
-Related: `render_form_fields` draws filled-in field appearances into rendered rasters. It affects [screenshots](/liteparse/guides/visual-citations/) and OCR input pixels, not JSON keys.
+Related: `render_form_fields` draws filled-in field appearances into rendered rasters. It affects [screenshots](/pdfocr/guides/visual-citations/) and OCR input pixels, not JSON keys.
 
 ## Structure tree
 
@@ -261,7 +261,7 @@ Related: `render_form_fields` draws filled-in field appearances into rendered ra
 `extract_blocks` returns the page decomposed into blocks — headings, paragraphs, list items, tables, code, rules, and figures — each with the region of the page it came from. This is the same classification the Markdown renderer runs on.
 
 ```bash
-lit parse document.pdf --format json --extract-blocks
+pdfocr parse document.pdf --format json --extract-blocks
 ```
 
 Only the fields that apply to a block's `kind` are present:
@@ -321,9 +321,9 @@ Getting a table into a dataframe is then a two-line transform:
 
 ```python
 import pandas as pd
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 
-result = LiteParse(extract_blocks=True).parse("10-k.pdf")
+result = PdfOcr(extract_blocks=True).parse("10-k.pdf")
 
 for page in result.pages:
     for block in page.blocks or []:
@@ -338,9 +338,9 @@ for page in result.pages:
 <TabItem label="TypeScript" value="typescript">
 
 ```typescript
-import { LiteParse } from "@llamaindex/liteparse";
+import { PdfOcr } from "pdfocr";
 
-const { pages } = await new LiteParse({ extractBlocks: true }).parse("10-k.pdf");
+const { pages } = await new PdfOcr({ extractBlocks: true }).parse("10-k.pdf");
 
 for (const page of pages) {
   for (const block of page.blocks ?? []) {
@@ -375,7 +375,7 @@ for (const page of pages) {
 }
 ```
 
-`font_weight` and `fill_color` are the practical way to detect emphasis and headings yourself when you need more control than markdown output gives you. `font_is_buggy` flags fonts whose metrics LiteParse had to estimate — treat sizes from those items with suspicion.
+`font_weight` and `fill_color` are the practical way to detect emphasis and headings yourself when you need more control than markdown output gives you. `font_is_buggy` flags fonts whose metrics PdfOcr had to estimate — treat sizes from those items with suspicion.
 
 ## Content bounds
 
@@ -395,7 +395,7 @@ This one is **library- and bindings-only**. Word boxes are deliberately excluded
 <TabItem label="TypeScript" value="typescript">
 
 ```typescript
-const parser = new LiteParse({ emitWordBoxes: true });
+const parser = new PdfOcr({ emitWordBoxes: true });
 const result = await parser.parse("report.pdf");
 
 for (const item of result.pages[0].textItems) {
@@ -409,7 +409,7 @@ for (const item of result.pages[0].textItems) {
 <TabItem label="Python" value="python">
 
 ```python
-parser = LiteParse(emit_word_boxes=True)
+parser = PdfOcr(emit_word_boxes=True)
 result = parser.parse("report.pdf")
 
 for item in result.pages[0].text_items:
@@ -442,7 +442,7 @@ A few config options are only reachable from the library and bindings:
 
 ```typescript
 // Drop the top 10% and bottom 5% of every page
-const parser = new LiteParse({
+const parser = new PdfOcr({
   cropBox: { top: 0.1, right: 0.0, bottom: 0.05, left: 0.0 },
 });
 ```
@@ -452,7 +452,7 @@ const parser = new LiteParse({
 
 ```python
 # (top, right, bottom, left)
-parser = LiteParse(crop_box=(0.1, 0.0, 0.05, 0.0))
+parser = PdfOcr(crop_box=(0.1, 0.0, 0.05, 0.0))
 ```
 
 </TabItem>
@@ -460,13 +460,13 @@ parser = LiteParse(crop_box=(0.1, 0.0, 0.05, 0.0))
 
 ### Correcting page orientation
 
-LiteParse honours a page's `/Rotate` entry, but a scanned page whose *content* is
+PdfOcr honours a page's `/Rotate` entry, but a scanned page whose *content* is
 upside down or sideways carries no such hint: its text layer (or OCR raster) reads
 bottom-up, so reading order and label/value pairs come out inverted. If you run an
 orientation classifier on the rendered page, hand its verdict to
 `page_orientation_corrections`. Each entry names a 1-based page and the clockwise
 angle (`0`, `90`, `180` or `270`) by which that page's content appears rotated;
-LiteParse counter-rotates the page before extraction, so text coordinates, reading
+PdfOcr counter-rotates the page before extraction, so text coordinates, reading
 order, page dimensions, OCR rasters and screenshots all come out upright. Pages not
 listed, or past the end of the document, are left unchanged.
 
@@ -475,7 +475,7 @@ listed, or past the end of the document, are left unchanged.
 
 ```typescript
 // Page 3 was scanned upside down, page 7 sideways (content rotated 90° clockwise)
-const parser = new LiteParse({
+const parser = new PdfOcr({
   pageOrientationCorrections: [
     { page: 3, angle: 180 },
     { page: 7, angle: 90 },
@@ -488,7 +488,7 @@ const parser = new LiteParse({
 
 ```python
 # (page, angle) pairs
-parser = LiteParse(page_orientation_corrections=[(3, 180), (7, 90)])
+parser = PdfOcr(page_orientation_corrections=[(3, 180), (7, 90)])
 ```
 
 </TabItem>
@@ -496,8 +496,8 @@ parser = LiteParse(page_orientation_corrections=[(3, 180), (7, 90)])
 
 ## Next steps
 
-- [Document complexity](/liteparse/guides/complexity/): Route documents before you parse them.
-- [Markdown output](/liteparse/guides/markdown/): Images, links, and header/footer handling in markdown.
-- [Visual citations](/liteparse/guides/visual-citations/): Turn block and text-item boxes into highlights on the rendered page.
-- [CLI reference](/liteparse/cli-reference/): Every flag, per command.
-- [API reference](/liteparse/api/): Full `LiteParseConfig` field list.
+- [Document complexity](/pdfocr/guides/complexity/): Route documents before you parse them.
+- [Markdown output](/pdfocr/guides/markdown/): Images, links, and header/footer handling in markdown.
+- [Visual citations](/pdfocr/guides/visual-citations/): Turn block and text-item boxes into highlights on the rendered page.
+- [CLI reference](/pdfocr/cli-reference/): Every flag, per command.
+- [API reference](/pdfocr/api/): Full `PdfOcrConfig` field list.

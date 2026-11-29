@@ -1,18 +1,18 @@
 ---
 title: CLI Reference
-description: Complete reference for all LiteParse CLI commands and options.
+description: Complete reference for all PdfOcr CLI commands and options.
 sidebar:
   order: 5
 ---
 
-LiteParse provides the `lit` CLI with four commands: `parse`, `batch-parse`, `screenshot`, and `is-complex`. The CLI is the same whether installed via `npm`, `pip`, or built from Rust source.
+PdfOcr provides the `pdfocr` CLI with four commands: `parse`, `batch-parse`, `screenshot`, and `is-complex`. The CLI is the same whether installed via `npm`, `pip`, or built from Rust source.
 
-## `lit parse`
+## `pdfocr parse`
 
 Parse a single document.
 
 ```
-lit parse [options] <file>
+pdfocr parse [options] <file>
 ```
 
 ### Arguments
@@ -35,7 +35,7 @@ lit parse [options] <file>
 | `--no-ocr` | Disable OCR entirely | — |
 | `--ocr-language <lang>` | OCR language code (Tesseract format) | `eng` |
 | `--ocr-server-url <url>` | HTTP OCR server URL, instead of the built-in `--ocr-backend` | — |
-| `--ocr-backend <engine>` | Built-in OCR engine: `tesseract` or `ocria-nano` | `ocria-nano` once pulled (`lit models pull ocria-nano`), else `tesseract` |
+| `--ocr-backend <engine>` | Built-in OCR engine: `tesseract` or `ocria-nano` | `ocria-nano` once pulled (`pdfocr models pull ocria-nano`), else `tesseract` |
 | `--ocr-server-header <header>` | Extra HTTP header for OCR server requests, as `"Name: Value"`. Repeatable | — |
 | `--tessdata-path <path>` | Path to tessdata directory | — (uses `TESSDATA_PREFIX` env var) |
 | `--num-workers <n>` | Pages to OCR in parallel | CPU cores - 1 |
@@ -62,60 +62,60 @@ By default, JSON output contains only text, geometry, and page metadata. Each op
 | `--extract-content-bounds` | `pages[].content_bounds` | Bounding box of actual content on the page, as a `Rect` |
 | `--extract-xfa-packets` | `xfa_packets[]` (document level) | Raw XFA packets from XFA-based forms |
 | `--extract-text-metadata` | extra keys on each `text_items[]` entry | Rich per-item typography: `font_height`, `font_ascent`, `font_descent`, `font_weight`, `text_width`, `font_is_buggy`, `mcid`, `fill_color`, `stroke_color`, plus `rotation` |
-| `--complexity` | `pages[].complexity` | Per-page complexity signals, including the nested `layout` object. See the [Document Complexity guide](/liteparse/guides/complexity/) |
+| `--complexity` | `pages[].complexity` | Per-page complexity signals, including the nested `layout` object. See the [Document Complexity guide](/pdfocr/guides/complexity/) |
 
 ### Examples
 
 ```bash
 # Basic text parsing
-lit parse report.pdf
+pdfocr parse report.pdf
 
 # JSON output with bounding boxes
-lit parse report.pdf --format json -o report.json
+pdfocr parse report.pdf --format json -o report.json
 
 # Markdown output (headings, tables, lists, images, links)
-lit parse report.pdf --format markdown -o report.md
+pdfocr parse report.pdf --format markdown -o report.md
 
 # Markdown with extracted images written to disk
-lit parse report.pdf --format markdown --extract-images --image-output-dir ./images
+pdfocr parse report.pdf --format markdown --extract-images --image-output-dir ./images
 
 # Pull form fields and annotations out of a filled-in PDF
-lit parse form.pdf --format json --extract-form-fields --extract-annotations
+pdfocr parse form.pdf --format json --extract-form-fields --extract-annotations
 
 # Rich typography metadata on every text item
-lit parse report.pdf --format json --extract-text-metadata
+pdfocr parse report.pdf --format json --extract-text-metadata
 
 # Inline complexity signals (including layout) alongside the parse
-lit parse report.pdf --format json --complexity
+pdfocr parse report.pdf --format json --complexity
 
 # Authenticated OCR server
-lit parse scan.pdf --ocr-server-url https://ocr.internal/ocr \
+pdfocr parse scan.pdf --ocr-server-url https://ocr.internal/ocr \
   --ocr-server-header "Authorization: Bearer $TOKEN"
 
 # Parse pages 1-5 only, no OCR
-lit parse report.pdf --target-pages "1-5" --no-ocr
+pdfocr parse report.pdf --target-pages "1-5" --no-ocr
 
 # High-DPI rendering with French OCR
-lit parse report.pdf --dpi 300 --ocr-language fra
+pdfocr parse report.pdf --dpi 300 --ocr-language fra
 
 # Use an external OCR server
-lit parse report.pdf --ocr-server-url http://localhost:8828/ocr
+pdfocr parse report.pdf --ocr-server-url http://localhost:8828/ocr
 
 # Pipe output to another tool
-lit parse report.pdf -q | wc -l
+pdfocr parse report.pdf -q | wc -l
 
 # Parse a remote file via stdin
-curl -sL https://example.com/report.pdf | lit parse --no-ocr -
+curl -sL https://example.com/report.pdf | pdfocr parse --no-ocr -
 ```
 
 ---
 
-## `lit batch-parse`
+## `pdfocr batch-parse`
 
 Parse multiple documents in a directory.
 
 ```
-lit batch-parse [options] <input-dir> <output-dir>
+pdfocr batch-parse [options] <input-dir> <output-dir>
 ```
 
 ### Arguments
@@ -133,7 +133,7 @@ lit batch-parse [options] <input-dir> <output-dir>
 | `--no-ocr` | Disable OCR entirely | — |
 | `--ocr-language <lang>` | OCR language code | `eng` |
 | `--ocr-server-url <url>` | HTTP OCR server URL, instead of the built-in `--ocr-backend` | — |
-| `--ocr-backend <engine>` | Built-in OCR engine: `tesseract` or `ocria-nano` | `ocria-nano` once pulled (`lit models pull ocria-nano`), else `tesseract` |
+| `--ocr-backend <engine>` | Built-in OCR engine: `tesseract` or `ocria-nano` | `ocria-nano` once pulled (`pdfocr models pull ocria-nano`), else `tesseract` |
 | `--ocr-server-header <header>` | Extra HTTP header for OCR server requests, as `"Name: Value"`. Repeatable | — |
 | `--tessdata-path <path>` | Path to tessdata directory | — |
 | `--num-workers <n>` | Pages to OCR in parallel | CPU cores - 1 |
@@ -145,31 +145,31 @@ lit batch-parse [options] <input-dir> <output-dir>
 | `--password <password>` | Password for encrypted/protected documents (applied to all files) | — |
 | `-q, --quiet` | Suppress progress output | — |
 
-`batch-parse` accepts the same [extraction options](#extraction-options) as `lit parse`: `--extract-images`, `--extract-vector-graphics`, `--extract-annotations`, `--extract-form-fields`, `--extract-structure-tree`, `--extract-blocks`, `--extract-content-bounds`, `--extract-xfa-packets`, `--extract-text-metadata`, and `--complexity`.
+`batch-parse` accepts the same [extraction options](#extraction-options) as `pdfocr parse`: `--extract-images`, `--extract-vector-graphics`, `--extract-annotations`, `--extract-form-fields`, `--extract-structure-tree`, `--extract-blocks`, `--extract-content-bounds`, `--extract-xfa-packets`, `--extract-text-metadata`, and `--complexity`.
 
-It does **not** accept `--target-pages`, `--preserve-small-text`, `--image-mode`, `--image-output-dir`, `--no-links`, or `--keep-headers-footers`. Use `lit parse` per file when you need those.
+It does **not** accept `--target-pages`, `--preserve-small-text`, `--image-mode`, `--image-output-dir`, `--no-links`, or `--keep-headers-footers`. Use `pdfocr parse` per file when you need those.
 
 ### Examples
 
 ```bash
 # Parse all supported files in a directory
-lit batch-parse ./documents ./output
+pdfocr batch-parse ./documents ./output
 
 # Recursively parse only PDFs
-lit batch-parse ./documents ./output --recursive --extension ".pdf"
+pdfocr batch-parse ./documents ./output --recursive --extension ".pdf"
 
 # Batch parse with JSON output and no OCR
-lit batch-parse ./documents ./output --format json --no-ocr
+pdfocr batch-parse ./documents ./output --format json --no-ocr
 ```
 
 ---
 
-## `lit screenshot`
+## `pdfocr screenshot`
 
 Generate page images from a document (PDF, DOCX, XLSX, images, etc.).
 
 ```
-lit screenshot [options] <file>
+pdfocr screenshot [options] <file>
 ```
 
 ### Arguments
@@ -192,26 +192,26 @@ lit screenshot [options] <file>
 
 ```bash
 # Screenshot all pages of a PDF
-lit screenshot document.pdf -o ./pages
+pdfocr screenshot document.pdf -o ./pages
 
 # Screenshot a Word document (requires LibreOffice)
-lit screenshot report.docx -o ./pages
+pdfocr screenshot report.docx -o ./pages
 
 # First 5 pages at high DPI
-lit screenshot document.pdf --target-pages "1-5" --dpi 300 -o ./pages
+pdfocr screenshot document.pdf --target-pages "1-5" --dpi 300 -o ./pages
 
 # Specific pages only
-lit screenshot document.pdf --target-pages "1,5,10" -o ./pages
+pdfocr screenshot document.pdf --target-pages "1,5,10" -o ./pages
 ```
 
 ---
 
-## `lit is-complex`
+## `pdfocr is-complex`
 
-Check whether a document needs OCR or heavier parsing — a cheap pre-parse pass over the text layer only (no rasterization, no OCR). See the [Document Complexity guide](/liteparse/guides/complexity/) for details.
+Check whether a document needs OCR or heavier parsing — a cheap pre-parse pass over the text layer only (no rasterization, no OCR). See the [Document Complexity guide](/pdfocr/guides/complexity/) for details.
 
 ```
-lit is-complex [options] <file>
+pdfocr is-complex [options] <file>
 ```
 
 The command prints per-page JSON to **stdout**, a human-readable verdict to **stderr**, and exits **non-zero when any page needs OCR** — so it works as a shell predicate or a `jq` source.
@@ -236,27 +236,27 @@ The command prints per-page JSON to **stdout**, a human-readable verdict to **st
 
 ```bash
 # Print the complexity verdict and per-page JSON
-lit is-complex document.pdf
+pdfocr is-complex document.pdf
 
 # Use as a shell predicate: only parse with --no-ocr when simple
-lit is-complex document.pdf --quiet && lit parse document.pdf --no-ocr
+pdfocr is-complex document.pdf --quiet && pdfocr parse document.pdf --no-ocr
 
 # List the page numbers that need OCR
-lit is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_number]'
+pdfocr is-complex document.pdf --compact | jq '[.[] | select(.needs_ocr) | .page_number]'
 ```
 
 ---
 
-## `lit models`
+## `pdfocr models`
 
-Download, list or remove optional model packages. The one package is `ocria-nano`, LiteParse's own OCR and table
-models (see [OCR configuration](/liteparse/guides/ocr/#ocria-nano-liteparses-own-models)).
+Download, list or remove optional model packages. The one package is `ocria-nano`, PdfOcr's own OCR and table
+models (see [OCR configuration](/pdfocr/guides/ocr/#ocria-nano-pdfocrs-own-models)).
 
 ```bash
-lit models pull ocria-nano            # download + verify (models and ONNX Runtime)
-lit models pull ocria-nano --from dir # install from a local directory holding the package files
-lit models list                       # installed packages
-lit models rm ocria-nano              # remove
+pdfocr models pull ocria-nano            # download + verify (models and ONNX Runtime)
+pdfocr models pull ocria-nano --from dir # install from a local directory holding the package files
+pdfocr models list                       # installed packages
+pdfocr models rm ocria-nano              # remove
 ```
 
 | Option | Description |

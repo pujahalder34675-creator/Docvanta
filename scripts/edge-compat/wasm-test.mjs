@@ -1,5 +1,5 @@
 /**
- * Edge runtime compatibility test for LiteParse WASM module.
+ * Edge runtime compatibility test for PdfOcr WASM module.
  *
  * Spins up a Miniflare (Cloudflare Workers) instance that loads the WASM
  * module and parses a PDF, verifying it works in an edge runtime environment.
@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
 
-const wasmPath = resolve(ROOT, "packages/wasm/pkg/liteparse_wasm_bg.wasm");
-const gluePath = resolve(ROOT, "packages/wasm/pkg/liteparse_wasm.js");
+const wasmPath = resolve(ROOT, "packages/wasm/pkg/pdfocr_wasm_bg.wasm");
+const gluePath = resolve(ROOT, "packages/wasm/pkg/pdfocr_wasm.js");
 const pdfPath = resolve(ROOT, "demo/docs/apple-10k-2024.pdf");
 
 // Build a self-contained worker script.
@@ -34,18 +34,18 @@ glueSource = glueSource.replace(/export\s*\{\s*initSync\s*(?:,\s*__wbg_init\s+as
 
 const workerScript = `
 // Import WASM as a module (standard edge runtime pattern)
-import __liteparse_wasm_mod from "liteparse.wasm";
+import __pdfocr_wasm_mod from "pdfocr.wasm";
 
-// --- LiteParse WASM glue (patched) ---
+// --- PdfOcr WASM glue (patched) ---
 ${glueSource}
 
 // --- Edge worker handler ---
 export default {
   async fetch(request) {
     try {
-      initSync({ module: __liteparse_wasm_mod });
+      initSync({ module: __pdfocr_wasm_mod });
 
-      const parser = new LiteParse({ ocrEnabled: false, outputFormat: "text", quiet: true });
+      const parser = new PdfOcr({ ocrEnabled: false, outputFormat: "text", quiet: true });
 
       const pdfBytes = new Uint8Array(await request.arrayBuffer());
       const result = await parser.parse(pdfBytes);
@@ -82,7 +82,7 @@ async function main() {
   const mf = new Miniflare({
     modules: [
       { type: "ESModule", path: "worker.mjs", contents: workerScript },
-      { type: "CompiledWasm", path: "liteparse.wasm", contents: wasmBytes },
+      { type: "CompiledWasm", path: "pdfocr.wasm", contents: wasmBytes },
     ],
     compatibilityDate: "2024-01-01",
   });

@@ -5,7 +5,7 @@
 # ///
 import re
 
-DOCS_DIR = "./docs/src/content/docs/liteparse"
+DOCS_DIR = "./docs/src/content/docs/pdfocr"
 TMP_DIR = f"{DOCS_DIR}/.api-tmp"
 
 path = f"{TMP_DIR}/README.md"
@@ -26,8 +26,8 @@ text = re.sub(r"\n## Re-exports\n.*", "", text, flags=re.DOTALL)
 # Strip the top-level "## Modules" line (it's just a bare heading before the actual modules)
 text = text.replace("\n## Modules\n", "\n")
 
-# Clean up the "# Module `liteparse`" header to just be a plain intro
-text = text.replace("# Module `liteparse`\n", "")
+# Clean up the "# Module `pdfocr`" header to just be a plain intro
+text = text.replace("# Module `pdfocr`\n", "")
 
 # Remove module grouping headings and their code blocks entirely
 text = re.sub(

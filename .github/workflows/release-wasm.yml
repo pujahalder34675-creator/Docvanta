@@ -25,7 +25,7 @@ env:
 
 jobs:
   validate:
-    if: github.repository == 'run-llama/liteparse' || inputs.dry-run
+    if: github.repository == 'pujahalder34675-creator/pdfocr' || inputs.dry-run
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,9 +76,9 @@ jobs:
 
       - name: Verify output
         run: |
-          test -f packages/wasm/pkg/liteparse_wasm_bg.wasm
-          test -f packages/wasm/pkg/liteparse_wasm.js
-          test -f packages/wasm/pkg/liteparse_wasm.d.ts
+          test -f packages/wasm/pkg/pdfocr_wasm_bg.wasm
+          test -f packages/wasm/pkg/pdfocr_wasm.js
+          test -f packages/wasm/pkg/pdfocr_wasm.d.ts
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -143,8 +143,8 @@ jobs:
         run: |
           echo "## Dry Run Summary" >> $GITHUB_STEP_SUMMARY
           echo "Would release wasm-v${INPUTS_VERSION}" >> $GITHUB_STEP_SUMMARY
-          echo "### Package: @llamaindex/liteparse-wasm" >> $GITHUB_STEP_SUMMARY
-          WASM_SIZE=$(stat --format=%s packages/wasm/pkg/liteparse_wasm_bg.wasm)
+          echo "### Package: pdfocr-wasm" >> $GITHUB_STEP_SUMMARY
+          WASM_SIZE=$(stat --format=%s packages/wasm/pkg/pdfocr_wasm_bg.wasm)
           echo "WASM binary size: $(numfmt --to=iec $WASM_SIZE)" >> $GITHUB_STEP_SUMMARY
         env:
           INPUTS_VERSION: ${{ inputs.version }}

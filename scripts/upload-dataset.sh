@@ -6,7 +6,7 @@
 #
 # Arguments:
 #   dataset-dir - Directory containing the dataset with data/ subfolder (default: ./dataset)
-#   repo-name   - HuggingFace repository name (default: llamaindex/liteparse_cicd_data)
+#   repo-name   - HuggingFace repository name (required; use a repository you can write)
 #
 # Environment variables:
 #   HF_TOKEN - HuggingFace API token with write access
@@ -18,7 +18,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 DATASET_DIR="${1:-$REPO_ROOT/dataset}"
-REPO_NAME="${2:-llamaindex/liteparse_cicd_data}"
+REPO_NAME="${2:-${HF_DATASET_REPO:-}}"
+if [ -z "$REPO_NAME" ]; then
+  echo "Error: supply a destination repository as the second argument or HF_DATASET_REPO" >&2
+  exit 2
+fi
 
 if [ -z "${HF_TOKEN:-}" ]; then
   echo "Error: HF_TOKEN environment variable is required"
@@ -28,7 +32,7 @@ fi
 
 DOCUMENTS_DIR="$DATASET_DIR/data"
 
-echo "LiteParse Dataset Upload"
+echo "PdfOcr Dataset Upload"
 echo "========================"
 echo "Dataset: $DATASET_DIR"
 echo "Documents: $DOCUMENTS_DIR"

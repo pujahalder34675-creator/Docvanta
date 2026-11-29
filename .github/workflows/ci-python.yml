@@ -299,15 +299,15 @@ jobs:
 
       - name: Install wheel
         if: ${{ !matrix.use-container }}
-        run: pip install --no-index --find-links dist liteparse
+        run: pip install --no-index --find-links dist pdfocr
 
       - name: Smoke test
         if: ${{ !matrix.use-container }}
         run: |
           python -c "
-          from liteparse import LiteParse, ParseResult, ParsedPage, TextItem, ScreenshotResult
-          parser = LiteParse(ocr_enabled=False, quiet=True)
-          print('LiteParse loaded successfully')
+          from pdfocr import PdfOcr, ParseResult, ParsedPage, TextItem, ScreenshotResult
+          parser = PdfOcr(ocr_enabled=False, quiet=True)
+          print('PdfOcr loaded successfully')
           print(repr(parser))
           "
 
@@ -315,8 +315,8 @@ jobs:
         if: ${{ !matrix.use-container }}
         run: |
           python -c "
-          from liteparse import LiteParse
-          parser = LiteParse(ocr_enabled=False, quiet=True, max_pages=2)
+          from pdfocr import PdfOcr
+          parser = PdfOcr(ocr_enabled=False, quiet=True, max_pages=2)
           result = parser.parse('demo/docs/apple-10k-2024.pdf')
           assert result.num_pages == 2, f'Expected 2 pages, got {result.num_pages}'
           assert len(result.text) > 0, 'Expected non-empty text'
@@ -331,8 +331,8 @@ jobs:
         if: ${{ !matrix.use-container }}
         run: |
           python -c "
-          from liteparse import LiteParse
-          parser = LiteParse(ocr_enabled=False, quiet=True, max_pages=1)
+          from pdfocr import PdfOcr
+          parser = PdfOcr(ocr_enabled=False, quiet=True, max_pages=1)
           with open('demo/docs/apple-10k-2024.pdf', 'rb') as f:
               data = f.read()
           result = parser.parse(data)
@@ -345,8 +345,8 @@ jobs:
         if: ${{ !matrix.use-container }}
         run: |
           python -c "
-          from liteparse import LiteParse
-          parser = LiteParse(ocr_enabled=False, quiet=True)
+          from pdfocr import PdfOcr
+          parser = PdfOcr(ocr_enabled=False, quiet=True)
           screenshots = parser.screenshot('demo/docs/apple-10k-2024.pdf', page_numbers=[1])
           assert len(screenshots) == 1
           assert screenshots[0].page_num == 1
@@ -358,8 +358,8 @@ jobs:
       - name: CLI test
         if: ${{ !matrix.use-container }}
         run: |
-          lit --version
-          lit parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1 -q | head -5
+          pdfocr --version
+          pdfocr parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1 -q | head -5
           echo "CLI test passed"
 
       - name: Test in musl container
@@ -370,24 +370,24 @@ jobs:
             -w /work \
             python:3.12-alpine \
             sh -c '
-              pip install --no-index --find-links dist liteparse
+              pip install --no-index --find-links dist pdfocr
               python -c "
-          from liteparse import LiteParse, ParseResult, ParsedPage, TextItem, ScreenshotResult
-          parser = LiteParse(ocr_enabled=False, quiet=True)
+          from pdfocr import PdfOcr, ParseResult, ParsedPage, TextItem, ScreenshotResult
+          parser = PdfOcr(ocr_enabled=False, quiet=True)
           print(repr(parser))
-          print(\"LiteParse loaded successfully\")
+          print(\"PdfOcr loaded successfully\")
           "
               python -c "
-          from liteparse import LiteParse
-          parser = LiteParse(ocr_enabled=False, quiet=True, max_pages=2)
+          from pdfocr import PdfOcr
+          parser = PdfOcr(ocr_enabled=False, quiet=True, max_pages=2)
           result = parser.parse(\"demo/docs/apple-10k-2024.pdf\")
           assert result.num_pages == 2, f\"Expected 2 pages, got {result.num_pages}\"
           assert len(result.text) > 0, \"Expected non-empty text\"
           print(f\"Parsed {result.num_pages} pages, {len(result.text)} chars\")
           print(\"Parse test passed\")
           "
-              lit --version
-              lit parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1 -q | head -5
+              pdfocr --version
+              pdfocr parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1 -q | head -5
               echo "CLI test passed"
             '
 

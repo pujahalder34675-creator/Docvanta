@@ -65,7 +65,7 @@ jobs:
           path: ~/.tesseract-rs
           key: tesseract-rs-ubuntu-latest-host-${{ steps.tesseract-rs.outputs.version }}
       - run: rustup toolchain install stable --profile minimal --component clippy
-      - run: cargo clippy --all-targets
+      - run: cargo clippy --workspace --all-targets --exclude pdfocr-python --exclude pdfocr-napi
 
   build-and-test:
     strategy:
@@ -124,12 +124,12 @@ jobs:
         run: echo "CMAKE_GENERATOR=Ninja" >> $GITHUB_ENV
         shell: bash
 
-      - run: cargo build --workspace --all-targets --exclude liteparse-python --exclude liteparse-napi
+      - run: cargo build --workspace --all-targets --exclude pdfocr-python --exclude pdfocr-napi
       - name: Test workspace
         # LibreOffice can paginate the DOC fixture differently across releases.
         # The Office smoke test below checks the same fixture's content.
         run: >-
-          cargo test --workspace --exclude liteparse-python --exclude liteparse-napi --
+          cargo test --workspace --exclude pdfocr-python --exclude pdfocr-napi --
           --skip test_parse_bytes_office_integration
           --skip test_parse_office_doc_integration
           --skip test_batch_session_owns_converted_source_for_its_lifetime
@@ -139,7 +139,7 @@ jobs:
       - name: Office conversion smoke test
         if: runner.os == 'Linux'
         run: |
-          ./target/debug/lit parse integration_tests_data/sample3.doc --no-ocr --format json -q -o office-output.json
+          ./target/debug/pdfocr parse integration_tests_data/sample3.doc --no-ocr --format json -q -o office-output.json
           jq -e '
             .total_pages >= 2
             and any(.pages[]; (.text | test("Sample[[:space:]]+Document")) and (.text_items | length > 0))
@@ -148,8 +148,8 @@ jobs:
       - name: CLI smoke test
         if: runner.os != 'Windows'
         run: |
-          ./target/debug/lit --version
-          ./target/debug/lit parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1 -q -o cli-output.txt
+          ./target/debug/pdfocr --version
+          ./target/debug/pdfocr parse demo/docs/apple-10k-2024.pdf --no-ocr --max-pages 1 -q -o cli-output.txt
           grep -qF "Apple Inc." cli-output.txt
 
       - name: OCR smoke test (runtime tessdata download)
@@ -166,9 +166,9 @@ jobs:
             if [ -d "$d" ]; then mv "$d" "$d.ci-saved"; fi
           done
 
-          LIT=./target/debug/lit
-          [ -f "$LIT.exe" ] && LIT="$LIT.exe"
-          "$LIT" parse demo/docs/long_tiny_text.pdf --max-pages 1 -q -o ocr-out.txt
+          PDFOCR_BIN=./target/debug/pdfocr
+          [ -f "$PDFOCR_BIN.exe" ] && PDFOCR_BIN="$PDFOCR_BIN.exe"
+          "$PDFOCR_BIN" parse demo/docs/long_tiny_text.pdf --max-pages 1 -q -o ocr-out.txt
 
           # If OCR ran, page 1 has substantial text beyond just the
           # "--- Page 1 ---" header (~16 bytes). A tessdata-load failure

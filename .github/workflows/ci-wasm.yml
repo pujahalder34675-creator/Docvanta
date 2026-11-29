@@ -100,7 +100,7 @@ jobs:
       - name: Test WASM OCR stages
         env:
           NODE_PATH: ${{ github.workspace }}/scripts/browser-compat/stage-test-support
-        run: wasm-pack test --node crates/liteparse-wasm --test ocr_stages
+        run: wasm-pack test --node crates/pdfocr-wasm --test ocr_stages
 
       - name: Build WASM package
         working-directory: packages/wasm
@@ -108,10 +108,10 @@ jobs:
 
       - name: Verify output
         run: |
-          test -f packages/wasm/pkg/liteparse_wasm_bg.wasm
-          test -f packages/wasm/pkg/liteparse_wasm.js
-          test -f packages/wasm/pkg/liteparse_wasm.d.ts
-          WASM_SIZE=$(stat --format=%s packages/wasm/pkg/liteparse_wasm_bg.wasm)
+          test -f packages/wasm/pkg/pdfocr_wasm_bg.wasm
+          test -f packages/wasm/pkg/pdfocr_wasm.js
+          test -f packages/wasm/pkg/pdfocr_wasm.d.ts
+          WASM_SIZE=$(stat --format=%s packages/wasm/pkg/pdfocr_wasm_bg.wasm)
           echo "WASM binary size: $(numfmt --to=iec $WASM_SIZE)"
 
       - name: Upload artifacts

@@ -4,19 +4,19 @@ all: test lint format
 
 test:
 	$(info ****************** running tests ******************)
-	cargo test --all
+	cargo test --workspace --exclude pdfocr-python --exclude pdfocr-napi
 
 lint-strict:
 	$(info ****************** running clippy in strict mode ******************)
-	cargo clippy --all-targets --all-features -- -D warnings  # treat warnings as errors
+	cargo clippy --workspace --all-targets --exclude pdfocr-python --exclude pdfocr-napi -- -D warnings  # treat warnings as errors
 
 lint:
 	$(info ****************** running clippy in strict mode ******************)
-	cargo clippy --all-targets --all-features
+	cargo clippy --workspace --all-targets --exclude pdfocr-python --exclude pdfocr-napi
 
 lint-fix:
 	$(info ****************** running clippy in strict mode ******************)
-	cargo clippy --fix --allow-dirty --all-targets --all-features
+	cargo clippy --fix --allow-dirty --workspace --all-targets --exclude pdfocr-python --exclude pdfocr-napi
 
 format:
 	$(info ****************** formatting ******************)
@@ -28,4 +28,4 @@ format-check:
 
 build:
 	$(info ****************** building ******************)
-	cargo build
+	cargo build -p pdfocr

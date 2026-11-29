@@ -1,0 +1,6 @@
+# Hosted runner documented by actions/runner-images; actionlint 1.7.11's
+# built-in list predates this label.
+# https://github.com/actions/runner-images#available-images
+self-hosted-runner:
+  labels:
+    - macos-26-intel

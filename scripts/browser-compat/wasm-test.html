@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>LiteParse WASM Browser Test</title>
+  <title>PdfOcr WASM Browser Test</title>
   <link rel="icon" href="data:," />
 </head>
 <body>
@@ -98,11 +98,11 @@
 
     try {
       status.textContent = "loading wasm";
-      const { default: init, LiteParse } = await import("/packages/wasm/pkg/liteparse_wasm.js");
+      const { default: init, PdfOcr } = await import("/packages/wasm/pkg/pdfocr_wasm.js");
       await init();
 
       status.textContent = "creating parser";
-      const parser = new LiteParse({ ocrEnabled: false, outputFormat: "text", quiet: true });
+      const parser = new PdfOcr({ ocrEnabled: false, outputFormat: "text", quiet: true });
 
       let pageCount;
       let textLength;
@@ -128,7 +128,7 @@
       status.textContent = "testing OCR callback";
       let ocrCallbackCalls = 0;
       let ocrByteLength = 0;
-      const ocrParser = new LiteParse({
+      const ocrParser = new PdfOcr({
         ocrEnabled: true,
         ocrLanguage: "eng",
         outputFormat: "text",
@@ -190,7 +190,7 @@
       const releaseFirstPage = deferred();
       let firstOcrCallActive = false;
       let queuedCallStartedBeforeFirstFinished = false;
-      const concurrentOcrParser = new LiteParse({
+      const concurrentOcrParser = new PdfOcr({
         ocrEnabled: true,
         ocrLanguage: "eng",
         outputFormat: "text",
@@ -266,7 +266,7 @@
       let groupedCalls = 0;
       let groupedActive = 0;
       let groupedPeak = 0;
-      const groupedParser = new LiteParse({
+      const groupedParser = new PdfOcr({
         ocrEnabled: true, dpi: 72, quiet: true, outputFormat: "text", numWorkers: 4,
         ocrEngine: {
           async recognize(_imageData, width) {
@@ -308,7 +308,7 @@
       let largePoolCalls = 0;
       let largePoolActive = 0;
       let largePoolPeak = 0;
-      const largePoolParser = new LiteParse({
+      const largePoolParser = new PdfOcr({
         ocrEnabled: true, dpi: 72, quiet: true, outputFormat: "text", numWorkers: 8,
         ocrEngine: {
           async recognize(_imageData, width) {
@@ -345,7 +345,7 @@
 
       status.textContent = "testing refill past a native text page";
       const refillCalls = [];
-      const refillParser = new LiteParse({
+      const refillParser = new PdfOcr({
         ocrEnabled: true, dpi: 72, quiet: true, outputFormat: "text", numWorkers: 1,
         ocrEngine: {
           async recognize(_imageData, width) {
@@ -380,7 +380,7 @@
       for (const numWorkers of [1, 2]) {
         for (const fatal of [true, false]) {
           for (const failAll of [false, true]) {
-            const failureParser = new LiteParse({
+            const failureParser = new PdfOcr({
               ocrEnabled: true, dpi: 72, quiet: true, outputFormat: "text",
               numWorkers, ocrFailureFatal: fatal,
               ocrEngine: {
@@ -439,7 +439,7 @@
         let finished = false;
         let releaseFirst;
         const firstPageGate = new Promise((resolvePromise) => { releaseFirst = resolvePromise; });
-        const incrementalParser = new LiteParse({
+        const incrementalParser = new PdfOcr({
           ...pageOptions, numWorkers,
           ocrEngine: {
             async recognize(_image, width) {
@@ -487,7 +487,7 @@
           check(preview.text === finalPage.text, "Preview text differs from final text");
           check(JSON.stringify(preview.textItems) === JSON.stringify(finalPage.textItems), "Preview boxes or metadata differ");
         }
-        const finalOnlyParser = new LiteParse({
+        const finalOnlyParser = new PdfOcr({
           ...pageOptions, numWorkers,
           ocrEngine: { async recognize(_image, width) { return pageWords(width); } },
         });
@@ -497,7 +497,7 @@
       }
 
       const selectedEvents = [];
-      const selectedParser = new LiteParse({
+      const selectedParser = new PdfOcr({
         ...pageOptions, targetPages: "2-3",
         ocrEngine: { async recognize() { return []; } },
         onOcrPage(page) { selectedEvents.push(page.pageNum); },
@@ -507,7 +507,7 @@
       check(selectedEvents.join(",") === "2,3", "Empty OCR results lost selected page numbers");
 
       let croppedPreview;
-      const croppedParser = new LiteParse({
+      const croppedParser = new PdfOcr({
         ...pageOptions, cropBox: { bottom: 0.5 }, extractTextMetadata: false,
         ocrEngine: {
           async recognize() {
@@ -529,7 +529,7 @@
         let reference;
         for (const deliverPreviews of [false, true]) {
           const events = [];
-          const mixedParser = new LiteParse({
+          const mixedParser = new PdfOcr({
             ...pageOptions, outputFormat, numWorkers: 2, includeComplexity: true,
             cropBox: { bottom: 0.1 },
             ocrEngine: {
@@ -553,7 +553,7 @@
         }
       }
 
-      const noOcrParser = new LiteParse({
+      const noOcrParser = new PdfOcr({
         ocrEnabled: false, quiet: true,
         onOcrPage() { throw new Error("Unexpected callback with OCR disabled"); },
       });
@@ -563,7 +563,7 @@
       for (const fatal of [true, false]) {
         for (const allFailed of [true, false]) {
           const successfulPages = [];
-          const failureParser = new LiteParse({
+          const failureParser = new PdfOcr({
             ...pageOptions, numWorkers: 2, ocrFailureFatal: fatal,
             ocrEngine: {
               async recognize(_image, width) {
@@ -587,18 +587,18 @@
         }
       }
 
-      const throwingParser = new LiteParse({
+      const throwingParser = new PdfOcr({
         ...pageOptions,
         ocrEngine: { async recognize(_image, width) { return pageWords(width); } },
         onOcrPage() { throw new Error("test page callback failure"); },
       });
       await expectRejection(() => throwingParser.parse(buildTestPdf()), "test page callback failure");
       throwingParser.free();
-      await expectRejection(() => new LiteParse({ onOcrPage: 42 }), "onOcrPage must be a function");
+      await expectRejection(() => new PdfOcr({ onOcrPage: 42 }), "onOcrPage must be a function");
 
       for (const emitWordBoxes of [false, true]) {
         let preview;
-        const p = new LiteParse({
+        const p = new PdfOcr({
           ...pageOptions, emitWordBoxes,
           ocrEngine: { async recognize(_image, width) { return pageWords(width); } },
           onOcrPage(page) { preview = page; },

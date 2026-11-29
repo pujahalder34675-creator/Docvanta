@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compares current liteparse output against a baseline dataset
+# Compares current pdfocr output against a baseline dataset
 #
 # Usage:
 #   ./scripts/compare-dataset.sh [dataset-dir]
@@ -17,13 +17,13 @@ DATASET_DIR="${1:-$REPO_ROOT/dataset}"
 DOCUMENTS_DIR="$DATASET_DIR/data"
 METADATA_FILE="$DATASET_DIR/metadata.jsonl"
 
-LIT="$REPO_ROOT/target/release/lit"
-if [ ! -x "$LIT" ]; then
-  echo "ERROR: lit binary not found at $LIT. Run 'cargo build --release' first."
+PDFOCR_BIN="$REPO_ROOT/target/release/pdfocr"
+if [ ! -x "$PDFOCR_BIN" ]; then
+  echo "ERROR: pdfocr binary not found at $PDFOCR_BIN. Run 'cargo build --release' first."
   exit 2
 fi
 
-echo "LiteParse Dataset Comparison"
+echo "PdfOcr Dataset Comparison"
 echo "============================"
 echo "Dataset: $DATASET_DIR"
 echo "Documents: $DOCUMENTS_DIR"
@@ -74,7 +74,7 @@ while IFS= read -r document; do
   # Parse current output
   CURRENT_JSON=""
   PARSE_ERROR=""
-  if CURRENT_JSON=$("$LIT" parse --format json --no-ocr -q "$FILE_PATH" 2>&1); then
+  if CURRENT_JSON=$("$PDFOCR_BIN" parse --format json --no-ocr -q "$FILE_PATH" 2>&1); then
     # Compare each expected page
     while IFS= read -r line; do
       EXPECTED_PAGE=$(echo "$line" | jq -r '.page')
@@ -174,6 +174,6 @@ echo "  Added: $ADDED_COUNT"
 echo "  Removed: $REMOVED_COUNT"
 echo "  Changed: $CHANGED_COUNT"
 echo
-echo "This PR changes liteparse output and requires manual approval."
+echo "This PR changes pdfocr output and requires manual approval."
 
 exit 1

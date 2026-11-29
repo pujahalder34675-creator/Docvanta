@@ -21,15 +21,15 @@ env:
 
 jobs:
   validate:
-    if: github.repository == 'run-llama/liteparse' || inputs.dry-run
+    if: github.repository == 'pujahalder34675-creator/pdfocr' || inputs.dry-run
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate version
         run: |
-          CARGO_VERSION=$(grep '^version' crates/liteparse/Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
+          CARGO_VERSION=$(grep '^version' crates/pdfocr/Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
           if [ "$CARGO_VERSION" != "${INPUTS_VERSION}" ]; then
-            echo "::error::Version mismatch: crates/liteparse/Cargo.toml has $CARGO_VERSION, expected ${INPUTS_VERSION}"
+            echo "::error::Version mismatch: crates/pdfocr/Cargo.toml has $CARGO_VERSION, expected ${INPUTS_VERSION}"
             exit 1
           fi
           echo "Version validated: ${INPUTS_VERSION}"
@@ -69,9 +69,9 @@ jobs:
               cargo publish -p "$crate" --allow-dirty
             fi
           }
-          publish_if_new liteparse-pdfium-sys
-          publish_if_new liteparse-pdfium
-          publish_if_new liteparse
+          publish_if_new pdfocr-pdfium-sys
+          publish_if_new pdfocr-pdfium
+          publish_if_new pdfocr
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
@@ -83,29 +83,29 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-22.04
-            artifact: lit-linux-x64
+            artifact: pdfocr-linux-x64
             pdfium-dylib: libpdfium.so
             use-glibc-container: true
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-22.04-arm
-            artifact: lit-linux-arm64
+            artifact: pdfocr-linux-arm64
             pdfium-dylib: libpdfium.so
             use-glibc-container: true
           - target: aarch64-apple-darwin
             os: macos-latest
-            artifact: lit-darwin-arm64
+            artifact: pdfocr-darwin-arm64
             pdfium-dylib: libpdfium.dylib
           - target: x86_64-apple-darwin
             os: macos-26-intel
-            artifact: lit-darwin-x64
+            artifact: pdfocr-darwin-x64
             pdfium-dylib: libpdfium.dylib
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            artifact: lit-windows-x64
+            artifact: pdfocr-windows-x64
             pdfium-dylib: pdfium.dll
           - target: aarch64-pc-windows-msvc
             os: windows-11-arm
-            artifact: lit-windows-arm64
+            artifact: pdfocr-windows-arm64
             pdfium-dylib: pdfium.dll
 
     runs-on: ${{ matrix.os }}
@@ -145,7 +145,7 @@ jobs:
 
       - name: Build
         if: ${{ !matrix.use-glibc-container }}
-        run: cargo build --release --target ${{ matrix.target }} -p liteparse
+        run: cargo build --release --target ${{ matrix.target }} -p pdfocr
 
       - name: Build (glibc container)
         if: ${{ matrix.use-glibc-container }}
@@ -165,8 +165,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p staging/${{ matrix.artifact }}
-          cp target/${{ matrix.target }}/release/lit staging/${{ matrix.artifact }}/lit
-          chmod +x staging/${{ matrix.artifact }}/lit
+          cp target/${{ matrix.target }}/release/pdfocr staging/${{ matrix.artifact }}/pdfocr
+          chmod +x staging/${{ matrix.artifact }}/pdfocr
           bash packages/node/scripts/copy-pdfium.sh staging/${{ matrix.artifact }}
 
       - name: Stage binary and pdfium (Windows)
@@ -174,7 +174,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "staging/${{ matrix.artifact }}" | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/lit.exe" -Destination "staging/${{ matrix.artifact }}/lit.exe"
+          Copy-Item "target/${{ matrix.target }}/release/pdfocr.exe" -Destination "staging/${{ matrix.artifact }}/pdfocr.exe"
           $cacheBase = "$env:LOCALAPPDATA\pdfium-rs"
           if (-not (Test-Path $cacheBase)) {
             $cacheBase = "$env:USERPROFILE\.cache\pdfium-rs"

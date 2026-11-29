@@ -4,13 +4,13 @@
 # dependencies = []
 # ///
 
-"""Bump the version of LiteParse packages.
+"""Bump the version of PdfOcr packages.
 
 Updates versions across:
-- crates/liteparse/Cargo.toml
-- crates/liteparse-napi/Cargo.toml (and its liteparse dep)
-- crates/liteparse-python/Cargo.toml (and its liteparse dep)
-- crates/liteparse-wasm/Cargo.toml
+- crates/pdfocr/Cargo.toml
+- crates/pdfocr-napi/Cargo.toml (and its pdfocr dep)
+- crates/pdfocr-python/Cargo.toml (and its pdfocr dep)
+- crates/pdfocr-wasm/Cargo.toml
 - packages/node/package.json
 - packages/wasm/package.json
 - packages/python/pyproject.toml  (PEP 440 form, e.g. 2.0.1b1)
@@ -102,11 +102,11 @@ def update_cargo_version(path: Path, new_version: str) -> None:
     )
 
 
-def update_liteparse_dep(path: Path, new_version: str) -> None:
-    # Update the inline `liteparse = { package = "liteparse", version = "..." }` line.
+def update_pdfocr_dep(path: Path, new_version: str) -> None:
+    # Update the inline `pdfocr = { package = "pdfocr", version = "..." }` line.
     replace_in_file(
         path,
-        r'(liteparse\s*=\s*\{\s*package\s*=\s*"liteparse"\s*,\s*version\s*=\s*)"[^"]+"',
+        r'(pdfocr\s*=\s*\{\s*package\s*=\s*"pdfocr"\s*,\s*version\s*=\s*)"[^"]+"',
         rf'\1"{new_version}"',
         expect=1,
     )
@@ -133,30 +133,30 @@ def update_pyproject_version(path: Path, new_version: str) -> None:
 
 
 def bump_core(semver: str) -> None:
-    print("• core (crates/liteparse)")
-    update_cargo_version(REPO_ROOT / "crates/liteparse/Cargo.toml", semver)
+    print("• core (crates/pdfocr)")
+    update_cargo_version(REPO_ROOT / "crates/pdfocr/Cargo.toml", semver)
     # Also update the path-dep version pin used by napi/python crates so it
     # stays in sync with the core crate's own version.
-    print("  syncing liteparse dep version in dependent crates")
-    update_liteparse_dep(REPO_ROOT / "crates/liteparse-napi/Cargo.toml", semver)
-    update_liteparse_dep(REPO_ROOT / "crates/liteparse-python/Cargo.toml", semver)
+    print("  syncing pdfocr dep version in dependent crates")
+    update_pdfocr_dep(REPO_ROOT / "crates/pdfocr-napi/Cargo.toml", semver)
+    update_pdfocr_dep(REPO_ROOT / "crates/pdfocr-python/Cargo.toml", semver)
 
 
 def bump_node(semver: str) -> None:
-    print("• node (crates/liteparse-napi + packages/node)")
-    update_cargo_version(REPO_ROOT / "crates/liteparse-napi/Cargo.toml", semver)
+    print("• node (crates/pdfocr-napi + packages/node)")
+    update_cargo_version(REPO_ROOT / "crates/pdfocr-napi/Cargo.toml", semver)
     update_json_version(REPO_ROOT / "packages/node/package.json", semver)
 
 
 def bump_python(semver: str, pep440: str) -> None:
-    print("• python (crates/liteparse-python + packages/python)")
-    update_cargo_version(REPO_ROOT / "crates/liteparse-python/Cargo.toml", semver)
+    print("• python (crates/pdfocr-python + packages/python)")
+    update_cargo_version(REPO_ROOT / "crates/pdfocr-python/Cargo.toml", semver)
     update_pyproject_version(REPO_ROOT / "packages/python/pyproject.toml", pep440)
 
 
 def bump_wasm(semver: str) -> None:
-    print("• wasm (crates/liteparse-wasm + packages/wasm)")
-    update_cargo_version(REPO_ROOT / "crates/liteparse-wasm/Cargo.toml", semver)
+    print("• wasm (crates/pdfocr-wasm + packages/wasm)")
+    update_cargo_version(REPO_ROOT / "crates/pdfocr-wasm/Cargo.toml", semver)
     update_json_version(REPO_ROOT / "packages/wasm/package.json", semver)
 
 
@@ -164,7 +164,7 @@ PACKAGES = ("core", "node", "python", "wasm")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Bump LiteParse package versions.")
+    parser = argparse.ArgumentParser(description="Bump PdfOcr package versions.")
     parser.add_argument("version", help="Target version (e.g. 2.0.1 or 2.0.1-beta.1)")
     parser.add_argument(
         "--package",

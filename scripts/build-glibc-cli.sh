@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eux
 
-# Build the `lit` CLI inside an OLD-glibc Debian container so the resulting
+# Build the `pdfocr` CLI inside an OLD-glibc Debian container so the resulting
 # binary loads on hosts with an older glibc than the CI runner.
 #
 # The GitHub `ubuntu-22.04` runners ship glibc 2.35, which bakes a `GLIBC_2.35`
@@ -63,9 +63,9 @@ curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
   | sh -s -- -y --default-toolchain 1.95.0 -t "$TARGET"
 . "$HOME/.cargo/env"
 
-cargo build --release --target "$TARGET" -p liteparse
+cargo build --release --target "$TARGET" -p pdfocr
 
-BIN="target/$TARGET/release/lit"
+BIN="target/$TARGET/release/pdfocr"
 echo "Built CLI: $BIN"
 ls -la "$BIN"
 echo "glibc symbol versions required by $BIN:"

@@ -2,8 +2,7 @@
 name: zizmor
 
 # Static analysis of GitHub Actions workflows (https://docs.zizmor.sh).
-# Findings go to the repo's Security > Code scanning tab; this job does not fail
-# PRs. Part of hardening how we publish packages (Linear INF-459).
+# Report findings as job annotations and fail the check when there are findings.
 
 on:
   push:
@@ -20,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

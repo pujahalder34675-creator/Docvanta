@@ -10,10 +10,8 @@ on:
   merge_group:
     types: [checks_requested]
 
-# For PRs, we need write permissions to add labels
 permissions:
   contents: read
-  pull-requests: write
 
 # A new push to a pull request cancels that PR's older run of this workflow. Pushes to
 # main and merge-queue runs get a group of their own (run_id), so they never queue
@@ -26,6 +24,9 @@ jobs:
   compare-outputs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: write # Add output-changed when the comparison detects changes.
     env:
       CARGO_BUILD_JOBS: 2
     outputs:
@@ -34,6 +35,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install system dependencies
         run: |
@@ -164,6 +167,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install system dependencies
         run: |

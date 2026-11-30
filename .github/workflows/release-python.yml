@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Validate version
         run: |
           PYPROJECT_VERSION=$(python3 -c "
@@ -74,6 +76,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -168,6 +172,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build sdist
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
@@ -204,6 +210,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -295,6 +303,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0 # 1.95.0
         with:
@@ -361,6 +371,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download all wheels
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -395,18 +407,26 @@ jobs:
         if: ${{ !inputs.dry-run }}
         run: |
           git tag "python-v${INPUTS_VERSION}"
-          git push origin "python-v${INPUTS_VERSION}"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "python-v${INPUTS_VERSION}"
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUTS_VERSION: ${{ inputs.version }}
 
       - name: Create GitHub Release
         if: ${{ !inputs.dry-run }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: python-v${{ inputs.version }}
-          name: "Python v${{ inputs.version }}"
-          generate_release_notes: true
-          files: cli-artifacts/**/*.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUTS_VERSION: ${{ inputs.version }}
+        run: |
+          shopt -s globstar nullglob
+          assets=(cli-artifacts/**/*.tar.gz)
+          if (( ${#assets[@]} == 0 )); then
+            echo "::error::No CLI release archives were downloaded"
+            exit 1
+          fi
+          gh release create "python-v${INPUTS_VERSION}" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Python v${INPUTS_VERSION}" \
+            --generate-notes "${assets[@]}"
 
       - name: Summary (dry run)
         if: ${{ inputs.dry-run }}

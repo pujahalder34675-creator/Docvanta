@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Validate version
         run: |
           PKG_VERSION=$(node -p "require('./packages/node/package.json').version")
@@ -91,6 +93,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -221,6 +225,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -272,6 +278,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0 # 1.95.0
         with:
@@ -337,17 +345,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          # Node 24.22.3 bundles npm 11.19.1 for OIDC publishing.
+          node-version: 24.22.3
           registry-url: https://registry.npmjs.org
           # Release builds run cold: a cache another workflow wrote could poison what ships (zizmor cache-poisoning).
           package-manager-cache: false
-
-      # npm trusted publishing (OIDC) requires npm >= 11.5.1
-      - name: Update npm
-        run: npm install -g npm@latest
 
       - name: Install dependencies
         working-directory: packages/node
@@ -471,18 +478,26 @@ jobs:
         if: ${{ !inputs.dry-run }}
         run: |
           git tag "node-v${INPUTS_VERSION}"
-          git push origin "node-v${INPUTS_VERSION}"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "node-v${INPUTS_VERSION}"
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUTS_VERSION: ${{ inputs.version }}
 
       - name: Create GitHub Release
         if: ${{ !inputs.dry-run }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: node-v${{ inputs.version }}
-          name: "Node.js v${{ inputs.version }}"
-          generate_release_notes: true
-          files: cli-artifacts/**/*.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUTS_VERSION: ${{ inputs.version }}
+        run: |
+          shopt -s globstar nullglob
+          assets=(cli-artifacts/**/*.tar.gz)
+          if (( ${#assets[@]} == 0 )); then
+            echo "::error::No CLI release archives were downloaded"
+            exit 1
+          fi
+          gh release create "node-v${INPUTS_VERSION}" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Node.js v${INPUTS_VERSION}" \
+            --generate-notes "${assets[@]}"
 
       - name: Summary (dry run)
         if: ${{ inputs.dry-run }}

@@ -221,6 +221,17 @@ When you submit a PR, a number of CICD checks will run. Among these, your code w
 - For parsing issues, include a test document if possible
 - Approved PRs merge through a merge queue, which re-runs CI on the PR combined with the PRs queued ahead of it, so there is no need to rebase onto `main` before merging
 
+## Publishing Rust crates
+
+Publish the first version of each new crate from an authenticated maintainer
+checkout. Publish `pdfocr-pdfium-sys`, then `pdfocr-pdfium`, then `pdfocr` so each
+dependency exists when Cargo verifies the package. crates.io requires an API
+token for the first version of a crate.
+
+After each crate exists, configure its [crates.io Trusted Publisher](https://crates.io/docs/trusted-publishing)
+for `pujahalder34675-creator/pdfocr`, workflow `release-crates.yml`, and environment
+`release`. The GitHub Actions release workflow then requests a short-lived token.
+
 ## Reporting Issues
 
 ### Parsing Issues

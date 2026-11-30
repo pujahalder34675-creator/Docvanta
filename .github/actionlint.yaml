@@ -1,6 +1,7 @@
-# Hosted runner documented by actions/runner-images; actionlint 1.7.11's
-# built-in list predates this label.
+# Hosted runners documented by actions/runner-images. Keep these until the
+# installed actionlint version recognizes them.
 # https://github.com/actions/runner-images#available-images
 self-hosted-runner:
   labels:
     - macos-26-intel
+    - xcode-27

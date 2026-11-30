@@ -77,9 +77,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, macos-26-intel, windows-latest, windows-11-arm]
         include:
-          # Keep the existing check name while pinning the Apple Silicon image.
+          # Keep the existing check name while selecting an Apple Silicon image.
           - os: macos-latest
-            runner: macos-15
+            runner: xcode-27
     name: build-and-test (${{ matrix.os }})
     runs-on: ${{ matrix.runner || matrix.os }}
     timeout-minutes: 60

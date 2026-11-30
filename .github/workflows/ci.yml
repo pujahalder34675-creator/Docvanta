@@ -76,7 +76,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, macos-26-intel, windows-latest, windows-11-arm]
-    runs-on: ${{ matrix.os }}
+        include:
+          # Keep the existing check name while pinning the Apple Silicon image.
+          - os: macos-latest
+            runner: macos-15
+    name: build-and-test (${{ matrix.os }})
+    runs-on: ${{ matrix.runner || matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,7 +107,7 @@ jobs:
             ~/Library/Caches/pdfium-rs
             ${{ runner.os == 'Windows' && format('{0}\pdfium-rs', env.LOCALAPPDATA) || '' }}
             target
-          key: ${{ matrix.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ matrix.runner || matrix.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
 
       # tesseract-rs's build script compiles leptonica + tesseract from C/C++ source and keeps
       # the result outside target/, so the cargo cache above never covers it and every job
@@ -123,7 +128,7 @@ jobs:
             ~/Library/Application Support/tesseract-rs
             ~/.tesseract-rs
             ~/AppData/Roaming/tesseract-rs
-          key: tesseract-rs-${{ matrix.os }}-host-${{ steps.tesseract-rs.outputs.version }}
+          key: tesseract-rs-${{ matrix.runner || matrix.os }}-host-${{ steps.tesseract-rs.outputs.version }}
 
       - name: Force Ninja generator (Windows)
         if: runner.os == 'Windows'

@@ -74,15 +74,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
             node-arch: darwin-arm64
             pdfium-dylib: libpdfium.dylib
 
-          # Cross-compiled on Apple silicon: macos-latest builds this target in about half
-          # the time of the Intel image (and with less variance). The x86_64 binary is
-          # still tested on Intel (macos-26-intel) in the test job below.
-          - os: macos-latest
+          # Build and test x86_64 on Intel to reduce contention on Apple Silicon.
+          - os: macos-26-intel
             target: x86_64-apple-darwin
             node-arch: darwin-x64
             pdfium-dylib: libpdfium.dylib
@@ -270,7 +268,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             node-arch: darwin-arm64
           - os: macos-26-intel
             node-arch: darwin-x64

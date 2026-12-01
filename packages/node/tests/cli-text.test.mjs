@@ -42,7 +42,7 @@ test("parse preserves page boundaries in text output", () => {
 });
 
 test("batch-parse preserves page boundaries in text output", () => {
-  const testDir = mkdtempSync(join(tmpdir(), "liteparse-cli-text-"));
+  const testDir = mkdtempSync(join(tmpdir(), "pdfocr-cli-text-"));
   const inputDir = join(testDir, "input");
   const outputDir = join(testDir, "output");
   mkdirSync(inputDir);

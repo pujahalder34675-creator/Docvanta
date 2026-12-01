@@ -1,7 +1,7 @@
 # Surya OCR Service
 
 A FastAPI server wrapping [Surya OCR 2](https://github.com/datalab-to/surya) to
-conform to the LiteParse OCR API specification (see `../../OCR_API_SPEC.md`).
+conform to the PdfOcr OCR API specification (see `../../OCR_API_SPEC.md`).
 
 Surya 2 is a multilingual OCR foundation model with strong accuracy across many
 languages — a single model handles all languages with no per-language setup.
@@ -45,12 +45,12 @@ so no sidecar or separate inference service is needed.
 
 ```bash
 # Build
-docker build -t suryaocr-liteparse:cuda .
+docker build -t suryaocr-pdfocr:cuda .
 
 # Run (requires the NVIDIA container runtime)
 docker run --rm --gpus all -p 8830:8830 \
   -v "$HOME/.cache/suryaocr-models:/models" \
-  suryaocr-liteparse:cuda
+  suryaocr-pdfocr:cuda
 ```
 
 - `--gpus all` exposes the host GPUs; all model layers are offloaded
@@ -113,7 +113,7 @@ curl -X POST -F "file=@image.png" http://localhost:8830/ocr
 ```
 
 Results are **block-level** (one entry per detected layout block), with each
-block's HTML stripped to plain text. This conforms to the LiteParse OCR API spec.
+block's HTML stripped to plain text. This conforms to the PdfOcr OCR API spec.
 
 ## Supported Languages
 
@@ -145,18 +145,18 @@ There are two device knobs, for two different parts of the pipeline:
 
 For a turnkey GPU deployment, prefer the Docker image above — it wires both up.
 
-## Use with LiteParse
+## Use with PdfOcr
 
 ```bash
-lit parse document.pdf --ocr-server-url http://localhost:8830/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8830/ocr
 ```
 
 Or in code:
 
 ```typescript
-import { LiteParse } from 'liteparse';
+import { PdfOcr } from 'pdfocr';
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrServerUrl: 'http://localhost:8830/ocr',
 });
 

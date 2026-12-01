@@ -31,7 +31,7 @@ def _to_input_frame(
 
     Indra turns a sideways page upright before reading it (``np.rot90(img, -k)``,
     i.e. ``k`` clockwise quarter turns) and reports line boxes in that upright
-    frame. LiteParse expects coordinates in the image it uploaded, so undo the
+    frame. PdfOcr expects coordinates in the image it uploaded, so undo the
     turn. ``width``/``height`` are the dimensions of the uploaded image.
     Small-angle deskew is already undone by Indra itself.
     """
@@ -48,7 +48,7 @@ def _to_input_frame(
 def _line_to_result(
     line: Any, quarter_turns: int, width: int, height: int
 ) -> dict[str, Any] | None:
-    """Map an Indra line to the LiteParse OCR shape, or None to skip it."""
+    """Map an Indra line to the PdfOcr OCR shape, or None to skip it."""
     text = (getattr(line, "text", "") or "").strip()
     if not text:
         return None
@@ -80,7 +80,7 @@ class IndraOCRServer:
         # Imported here so the tests can build the app without the models.
         from indra_ocr import OrtOCR, model_dir, usable_cores
 
-        # LiteParse sends one request per page and runs several pages at once
+        # PdfOcr sends one request per page and runs several pages at once
         # (`num_workers`), so keep a small pool of recognizers rather than one
         # shared instance behind a lock. Each instance owns its ONNX Runtime
         # sessions; `threads` is the intra-op thread count of each.

@@ -1,6 +1,6 @@
 # EasyOCR Service
 
-This is a simple Flask server that wraps EasyOCR to conform to the LiteParse OCR API specification (see `../../OCR_API_SPEC.md`).
+This is a simple Flask server that wraps EasyOCR to conform to the PdfOcr OCR API specification (see `../../OCR_API_SPEC.md`).
 
 ## Build and Run
 
@@ -40,7 +40,7 @@ curl -X POST -F "file=@image.png" -F "language=en" http://localhost:8828/ocr
 }
 ```
 
-This conforms to the LiteParse OCR API specification.
+This conforms to the PdfOcr OCR API specification.
 
 ## Supported Languages
 
@@ -57,24 +57,24 @@ EasyOCR supports 80+ languages. Common language codes:
 
 Full list: https://www.jaided.ai/easyocr/
 
-## Use with LiteParse
+## Use with PdfOcr
 
-Once the server is running, use it with LiteParse OSS:
+Once the server is running, use it with PdfOcr OSS:
 
 ```bash
 # Parse with EasyOCR
-lit parse document.pdf --ocr-server-url http://localhost:8828/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8828/ocr
 
 # With specific language
-lit parse document.pdf --ocr-server-url http://localhost:8828/ocr --ocr-language zh
+pdfocr parse document.pdf --ocr-server-url http://localhost:8828/ocr --ocr-language zh
 ```
 
 Or in code:
 
 ```typescript
-import { LiteParse } from 'liteparse';
+import { PdfOcr } from 'pdfocr';
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrServerUrl: 'http://localhost:8828/ocr',
   ocrLanguage: 'en',
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compares current liteparse output against a baseline dataset
+# Compares current pdfocr output against a baseline dataset
 #
 # Usage:
 #   ./scripts/compare-dataset.sh [dataset-dir]
@@ -17,13 +17,13 @@ DATASET_DIR="${1:-$REPO_ROOT/dataset}"
 DOCUMENTS_DIR="$DATASET_DIR/data"
 METADATA_FILE="$DATASET_DIR/metadata.jsonl"
 
-LIT="$REPO_ROOT/target/release/lit"
-if [ ! -x "$LIT" ]; then
-  echo "ERROR: lit binary not found at $LIT. Run 'cargo build --release' first."
+PDFOCR_BIN="${PDFOCR_BIN:-$REPO_ROOT/target/release/pdfocr}"
+if [ ! -x "$PDFOCR_BIN" ]; then
+  echo "ERROR: pdfocr binary not found at $PDFOCR_BIN. Run 'cargo build --release' first."
   exit 2
 fi
 
-echo "LiteParse Dataset Comparison"
+echo "PdfOcr Dataset Comparison"
 echo "============================"
 echo "Dataset: $DATASET_DIR"
 echo "Documents: $DOCUMENTS_DIR"
@@ -34,7 +34,12 @@ if [ ! -f "$METADATA_FILE" ]; then
   exit 2
 fi
 
-ENTRY_COUNT=$(wc -l < "$METADATA_FILE" | tr -d ' ')
+if ! jq -e -s 'length > 0 and all(.[]; type == "object" and (.document | type == "string") and (.page | type == "number") and (.output_text | type == "string"))' "$METADATA_FILE" >/dev/null; then
+  echo "ERROR: metadata.jsonl is empty, malformed, or has invalid entries" >&2
+  exit 2
+fi
+
+ENTRY_COUNT=$(jq -s 'length' "$METADATA_FILE")
 echo "Loaded $ENTRY_COUNT expected entries"
 echo
 
@@ -65,7 +70,7 @@ while IFS= read -r document; do
       DIFF_OUTPUT+="[REMOVED] $document (page $PAGE)"$'\n\n'
       REMOVED_COUNT=$((REMOVED_COUNT + 1))
       DIFF_COUNT=$((DIFF_COUNT + 1))
-    done < <(jq -c "select(.document == \"$document\")" "$METADATA_FILE")
+    done < <(jq -c --arg document "$document" 'select(.document == $document)' "$METADATA_FILE")
     continue
   fi
 
@@ -74,7 +79,7 @@ while IFS= read -r document; do
   # Parse current output
   CURRENT_JSON=""
   PARSE_ERROR=""
-  if CURRENT_JSON=$("$LIT" parse --format json --no-ocr -q "$FILE_PATH" 2>&1); then
+  if CURRENT_JSON=$("$PDFOCR_BIN" parse --format json --no-ocr -q "$FILE_PATH" 2>&1); then
     # Compare each expected page
     while IFS= read -r line; do
       EXPECTED_PAGE=$(echo "$line" | jq -r '.page')
@@ -124,10 +129,10 @@ while IFS= read -r document; do
         CHANGED_COUNT=$((CHANGED_COUNT + 1))
         DIFF_COUNT=$((DIFF_COUNT + 1))
       fi
-    done < <(jq -c "select(.document == \"$document\")" "$METADATA_FILE")
+    done < <(jq -c --arg document "$document" 'select(.document == $document)' "$METADATA_FILE")
 
     # Check for new pages not in expected dataset
-    EXPECTED_PAGES=$(jq -r "select(.document == \"$document\") | .page" "$METADATA_FILE" | sort -n)
+    EXPECTED_PAGES=$(jq -r --arg document "$document" 'select(.document == $document) | .page' "$METADATA_FILE" | sort -n)
     ACTUAL_PAGES=$(echo "$CURRENT_JSON" | jq -r '.pages[].page' | sort -n)
 
     while IFS= read -r page; do
@@ -144,7 +149,7 @@ while IFS= read -r document; do
     echo "  ERROR: $PARSE_ERROR"
 
     # Check if error was expected
-    HAS_ERROR_ENTRY=$(jq -r "select(.document == \"$document\") | .output_json.error // false" "$METADATA_FILE" | head -1)
+    HAS_ERROR_ENTRY=$(jq -r --arg document "$document" 'select(.document == $document) | .output_json.error // false' "$METADATA_FILE" | head -1)
     if [ "$HAS_ERROR_ENTRY" != "true" ]; then
       DIFF_OUTPUT+="[CHANGED] $document (page 0)"$'\n'
       DIFF_OUTPUT+="  Expected: successful parse"$'\n'
@@ -174,6 +179,6 @@ echo "  Added: $ADDED_COUNT"
 echo "  Removed: $REMOVED_COUNT"
 echo "  Changed: $CHANGED_COUNT"
 echo
-echo "This PR changes liteparse output and requires manual approval."
+echo "This PR changes pdfocr output and requires manual approval."
 
 exit 1

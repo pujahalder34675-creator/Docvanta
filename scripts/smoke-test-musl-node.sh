@@ -14,7 +14,7 @@ ls -la *.node *.so 2>/dev/null || true
 # real cause (missing shared lib, unresolved symbol, etc.).
 node -e '
   const path = require("node:path");
-  const f = path.resolve("./liteparse.linux-x64-musl.node");
+  const f = path.resolve("./pdfocr.linux-x64-musl.node");
   console.log("loading", f);
   require(f);
   console.log("raw .node loaded ok");

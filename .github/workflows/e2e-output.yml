@@ -10,10 +10,8 @@ on:
   merge_group:
     types: [checks_requested]
 
-# For PRs, we need write permissions to add labels
 permissions:
   contents: read
-  pull-requests: write
 
 # A new push to a pull request cancels that PR's older run of this workflow. Pushes to
 # main and merge-queue runs get a group of their own (run_id), so they never queue
@@ -26,6 +24,9 @@ jobs:
   compare-outputs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: write # Add output-changed when the comparison detects changes.
     env:
       CARGO_BUILD_JOBS: 2
     outputs:
@@ -34,6 +35,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install system dependencies
         run: |
@@ -67,7 +70,7 @@ jobs:
           key: tesseract-rs-ubuntu-latest-host-${{ steps.tesseract-rs.outputs.version }}
 
       - name: Build
-        run: cargo build --release -p liteparse
+        run: cargo build --release -p pdfocr
 
       - name: Check dataset access
         id: dataset
@@ -100,7 +103,7 @@ jobs:
       - name: Validate structured output on a bundled fixture
         if: steps.dataset.outputs.enabled != 'true'
         run: |
-          ./target/release/lit parse integration_tests_data/sample.pdf --no-ocr --format json -q -o standalone-output.json
+          ./target/release/pdfocr parse integration_tests_data/sample.pdf --no-ocr --format json -q -o standalone-output.json
           jq -e '
             .total_pages == 1
             and (.pages[0].text | test("Sample[[:space:]]+PDF"))
@@ -117,7 +120,7 @@ jobs:
             standalone-output.json
 
       - name: Add label for changed outputs (PR only)
-        if: github.repository == 'run-llama/liteparse' && github.event_name == 'pull_request' && steps.compare.outputs.has_changes == 'true'
+        if: github.repository == 'pujahalder34675-creator/pdfocr' && github.event_name == 'pull_request' && steps.compare.outputs.has_changes == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -130,7 +133,7 @@ jobs:
 
       - name: Check for approval label (PR only)
         id: check-approved
-        if: github.repository == 'run-llama/liteparse' && github.event_name == 'pull_request' && steps.compare.outputs.has_changes == 'true'
+        if: github.repository == 'pujahalder34675-creator/pdfocr' && github.event_name == 'pull_request' && steps.compare.outputs.has_changes == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -144,9 +147,9 @@ jobs:
             console.log(`Has output-approved label: ${hasApproval}`);
 
       - name: Require approval for output changes
-        if: github.repository == 'run-llama/liteparse' && steps.compare.outputs.has_changes == 'true' && github.event_name == 'pull_request' && steps.check-approved.outputs.has_approval != 'true'
+        if: github.repository == 'pujahalder34675-creator/pdfocr' && steps.compare.outputs.has_changes == 'true' && github.event_name == 'pull_request' && steps.check-approved.outputs.has_approval != 'true'
         run: |
-          echo "::warning::This PR changes liteparse output. Please review the comparison results."
+          echo "::warning::This PR changes pdfocr output. Please review the comparison results."
           echo ""
           echo "To approve these changes:"
           echo "1. Review the comparison output in the artifacts"
@@ -158,11 +161,14 @@ jobs:
   upload-dataset:
     runs-on: ubuntu-latest
     needs: compare-outputs
-    if: github.repository == 'run-llama/liteparse' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.compare-outputs.outputs.has_changes == 'true'
+    # Upload only to an explicitly configured dataset; upstream is read-only.
+    if: vars.HF_DATASET_REPO != '' && github.repository == 'pujahalder34675-creator/pdfocr' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.compare-outputs.outputs.has_changes == 'true'
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install system dependencies
         run: |
@@ -196,7 +202,7 @@ jobs:
           key: tesseract-rs-ubuntu-latest-host-${{ steps.tesseract-rs.outputs.version }}
 
       - name: Build
-        run: cargo build --release -p liteparse
+        run: cargo build --release -p pdfocr
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -215,7 +221,7 @@ jobs:
       - name: Generate and upload dataset
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'llamaindex/liteparse_cicd_data' }}
+          HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO }}
         run: |
           if [ -z "$HF_TOKEN" ]; then
             echo "Warning: HF_TOKEN not set, skipping upload"

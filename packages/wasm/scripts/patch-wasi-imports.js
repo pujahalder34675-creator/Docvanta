@@ -10,12 +10,12 @@
  * instantiate in the browser.
  */
 
-import { readFileSync, writeFileSync } from "fs";
-import { join, dirname } from "path";
+import { copyFileSync, readFileSync, writeFileSync } from "fs";
+import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const GLUE_PATH = join(__dirname, "..", "pkg", "liteparse_wasm.js");
+const GLUE_PATH = process.argv[2] ? resolve(process.argv[2]) : join(__dirname, "..", "pkg", "pdfocr_wasm.js");
 
 let source = readFileSync(GLUE_PATH, "utf-8");
 
@@ -98,41 +98,102 @@ const __env_stubs = {
 // --- end stubs ---
 `;
 
-// 1. Remove the top-level `import ... from "env"` and `import ... from "wasi_snapshot_preview1"`
-//    These are ES module imports that can't resolve in a browser.
-source = source.replace(/^import \* as import\d+ from "(?:env|wasi_snapshot_preview1)";?\n/gm, "");
-
-// 2. Inject stubs before the __wbg_get_imports function
-source = source.replace(
-  "function __wbg_get_imports() {",
-  STUBS_CODE + "\nfunction __wbg_get_imports() {"
-);
-
-// 3. In the return object of __wbg_get_imports, replace the env/wasi entries
-//    with our stubs objects. The generated code emits a run of duplicate
-//    "wasi_snapshot_preview1": importN keys (and, depending on the pdfium build,
-//    an "env": importN key). The order and presence of these vary between
-//    wasm-bindgen versions, so collapse each independently rather than assuming
-//    a fixed env-then-wasi layout.
-const wasiBefore = source;
-source = source.replace(
-  /(?:[ \t]*"wasi_snapshot_preview1": import\d+,\n)+/,
-  `        "wasi_snapshot_preview1": __wasi_stubs,\n`
-);
-if (source === wasiBefore) {
-  throw new Error(
-    "patch-wasi-imports: failed to find wasi_snapshot_preview1 import entries — " +
-      "the wasm-bindgen glue layout changed, update this script."
-  );
+// The web and Node targets instantiate through __wbg_get_imports; bundler
+// targets import the .wasm statically and expose JS bindings in a separate file.
+if (source.includes("// --- WASI / env stubs (injected by patch-wasi-imports.js) ---")) {
+  console.log("WASI/env stubs already present in", GLUE_PATH);
+} else if (source.includes("function __wbg_get_imports() {")) {
+  source = source.replace(/^import \* as import\d+ from "(?:env|wasi_snapshot_preview1)";?\n/gm, "");
+  source = source.replace(/^const import\d+ = require\("(?:env|wasi_snapshot_preview1)"\);?\n/gm, "");
+  source = source.replace("function __wbg_get_imports() {", STUBS_CODE + "\nfunction __wbg_get_imports() {");
+  const wasiBefore = source;
+  source = source.replace(/(?:[ \t]*"wasi_snapshot_preview1": import\d+,\n)+/, `        "wasi_snapshot_preview1": __wasi_stubs,\n`);
+  if (source === wasiBefore) {
+    throw new Error("patch-wasi-imports: missing WASI import entries; wasm-bindgen glue changed");
+  }
+  source = source.replace(/[ \t]*"env": import\d+,\n/, `        "env": __env_stubs,\n`);
+  writeFileSync(GLUE_PATH, source, "utf-8");
+  console.log("Patched WASI/env stubs into", GLUE_PATH);
+} else if (source.includes('from "./pdfocr_wasm_bg.js"')) {
+  const backgroundPath = join(dirname(GLUE_PATH), "pdfocr_wasm_bg.js");
+  const wasmPath = join(dirname(GLUE_PATH), "pdfocr_wasm_bg.wasm");
+  let background = readFileSync(backgroundPath, "utf8");
+  if (!background.includes("// --- WASI / env stubs (injected by patch-wasi-imports.js) ---")) {
+    const rewritten = rewriteImportModules(readFileSync(wasmPath), "./pdfocr_wasm_bg.js");
+    const names = [...new Map(rewritten.names.map((entry) => [entry.name, entry])).values()];
+    const exports = names.map(({ module, name }) => {
+      if (!/^[A-Za-z_$][\w$]*$/.test(name)) throw new Error(`Unsupported WASI export name ${name}`);
+      return `export const ${name} = ${module === "env" ? "__env_stubs" : "__wasi_stubs"}.${name};`;
+    });
+    background += STUBS_CODE + "\n" + exports.join("\n") + "\n";
+    writeFileSync(wasmPath, rewritten.bytes);
+    writeFileSync(backgroundPath, background, "utf8");
+  }
+  console.log("Patched bundler WASI/env imports into", backgroundPath);
+} else {
+  throw new Error("patch-wasi-imports: unsupported wasm-bindgen output layout");
 }
 
-// The "env" import only exists when a symbol (e.g. __c_longjmp) is left
-// unresolved at link time. When pdfium's libsetjmp.a is linked it disappears,
-// so this replacement is best-effort.
-source = source.replace(
-  /[ \t]*"env": import\d+,\n/,
-  `        "env": __env_stubs,\n`
-);
+// Rewrite only import-module strings in the generated WASM import section.
+// Types, function names, code, custom sections and all other bytes are retained.
+function rewriteImportModules(bytes, replacement) {
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let position = 8;
+  const names = [];
+  const read = () => {
+    let value = 0, shift = 0, byte;
+    do {
+      if (position >= bytes.length || shift > 49) throw new Error("Invalid WASM integer");
+      byte = bytes[position++];
+      value += (byte & 127) * 2 ** shift;
+      shift += 7;
+    } while (byte & 128);
+    return value;
+  };
+  const encode = (value) => {
+    const out = [];
+    do { const byte = value % 128; value = Math.floor(value / 128); out.push(byte | (value ? 128 : 0)); } while (value);
+    return Buffer.from(out);
+  };
+  const string = () => { const length = read(); const text = decoder.decode(bytes.subarray(position, position + length)); position += length; return text; };
+  const valueType = () => { const type = bytes[position++]; if (type === 0x63 || type === 0x64) read(); };
+  const limits = () => { const flags = read(); read(); if (flags & 1) read(); };
+  while (position < bytes.length) {
+    const sectionStart = position;
+    const kind = bytes[position++];
+    const size = read();
+    const end = position + size;
+    if (end > bytes.length) throw new Error("Truncated WASM section");
+    if (kind !== 2) { position = end; continue; }
+    const count = read();
+    const chunks = [encode(count)];
+    for (let i = 0; i < count; i++) {
+      const module = string();
+      const nameStart = position;
+      const name = string();
+      const importKind = bytes[position++];
+      switch (importKind) {
+        case 0: read(); break;
+        case 1: valueType(); limits(); break;
+        case 2: limits(); break;
+        case 3: valueType(); position++; break;
+        case 4: read(); read(); break;
+        default: throw new Error(`Unsupported WASM import kind ${importKind}`);
+      }
+      const rewritten = module === "env" || module === "wasi_snapshot_preview1";
+      const moduleBytes = encoder.encode(rewritten ? replacement : module);
+      chunks.push(encode(moduleBytes.length), moduleBytes, bytes.subarray(nameStart, position));
+      if (rewritten) names.push({ module, name });
+    }
+    if (position !== end || names.length === 0) throw new Error("Unexpected WASM import section");
+    const section = Buffer.concat(chunks);
+    return { bytes: Buffer.concat([bytes.subarray(0, sectionStart), Buffer.from([2]), encode(section.length), section, bytes.subarray(end)]), names };
+  }
+  throw new Error("Missing WASM import section");
+}
 
-writeFileSync(GLUE_PATH, source, "utf-8");
-console.log("Patched WASI/env stubs into", GLUE_PATH);
+// wasm-pack emits a gitignore containing '*'. Keep generated files out of Git,
+// while ensuring npm's nested ignore handling includes the public artifacts.
+writeFileSync(join(dirname(GLUE_PATH), ".npmignore"), "");
+copyFileSync(join(__dirname, "..", "LICENSE"), join(dirname(GLUE_PATH), "LICENSE"));

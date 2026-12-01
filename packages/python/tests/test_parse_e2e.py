@@ -1,180 +1,160 @@
-"""E2E tests for LiteParse.parse() — validates Python types match CLI output."""
+"""Native SDK parsing, configuration, output, and error regression checks."""
 
+import asyncio
+from dataclasses import fields
 from pathlib import Path
 
 import pytest
 
-from liteparse import (
-    BoundingBox,
-    LiteParse,
-    ParsedPage,
-    ParseError,
-    ParseResult,
-    TextItem,
-)
+from pdfocr import PdfOcr, PdfOcrConfig, ParsedPage, ParseError, ParseResult, TextItem, WordBox, search_items
 
 
-class TestParseBasic:
-    """Basic parse functionality and output structure."""
-
-    def test_parse_returns_parse_result(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        assert isinstance(result, ParseResult)
-
-    def test_parse_result_has_pages(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        assert len(result.pages) > 0
-        assert result.num_pages == len(result.pages)
-
-    def test_parse_result_has_text(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        assert isinstance(result.text, str)
-        assert len(result.text) > 0
-
-    def test_parse_result_has_json(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        assert result.json is not None
-        assert "pages" in result.json
-
-    def test_parse_bytest_input(self, parser: LiteParse, invoice_pdf: Path):
-        file_bytes = invoice_pdf.read_bytes()
-        result = parser.parse(file_bytes)
-        assert result.json is not None
-        assert "pages" in result.json
-
-    @pytest.mark.asyncio
-    async def test_parse_async(self, parser: LiteParse, invoice_pdf: Path):
-        result = await parser.parse_async(invoice_pdf)
-        assert result.json is not None
-        assert "pages" in result.json
-
-    @pytest.mark.asyncio
-    async def test_parse_async_bytes_input(self, parser: LiteParse, invoice_pdf: Path):
-        file_bytes = invoice_pdf.read_bytes()
-        result = await parser.parse_async(file_bytes)
-        assert result.json is not None
-        assert "pages" in result.json
+def test_parse_returns_parse_result(parser, invoice_pdf):
+    result = parser.parse(invoice_pdf)
+    assert isinstance(result, ParseResult)
+    assert result.num_pages == len(result.pages) == 1
+    assert result.total_pages == 1
 
 
-class TestParsedPageStructure:
-    """Validate ParsedPage fields match CLI output."""
+def test_parse_has_text(parser, invoice_pdf):
+    assert "Sample" in parser.parse(invoice_pdf).text
 
-    def test_page_fields(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        page = result.pages[0]
-        assert isinstance(page, ParsedPage)
-        assert isinstance(page.pageNum, int)
-        assert page.pageNum >= 1
-        assert isinstance(page.width, (int, float))
-        assert isinstance(page.height, (int, float))
-        assert page.width > 0
-        assert page.height > 0
-        assert isinstance(page.text, str)
 
-    def test_page_has_text_items(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        page = result.pages[0]
-        assert len(page.textItems) > 0
+def test_path_and_bytes_match(parser, invoice_pdf):
+    assert parser.parse(invoice_pdf).text == parser.parse(invoice_pdf.read_bytes()).text
 
-    def test_text_item_fields(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        item = result.pages[0].textItems[0]
-        assert isinstance(item, TextItem)
+
+@pytest.mark.asyncio
+async def test_aparse_path(parser, invoice_pdf):
+    result = await parser.aparse(invoice_pdf)
+    assert result.text == parser.parse(invoice_pdf).text
+
+
+@pytest.mark.asyncio
+async def test_aparse_bytes(parser, invoice_pdf):
+    result = await parser.aparse(invoice_pdf.read_bytes())
+    assert result.text == parser.parse(invoice_pdf).text
+
+
+def test_page_fields(parser, invoice_pdf):
+    page = parser.parse(invoice_pdf).pages[0]
+    assert isinstance(page, ParsedPage)
+    assert page.page_num == 1
+    assert page.width > 0 and page.height > 0
+    assert isinstance(page.text, str)
+
+
+def test_text_item_fields(parser, invoice_pdf):
+    items = parser.parse(invoice_pdf).pages[0].text_items
+    assert items
+    assert all(isinstance(item, TextItem) for item in items)
+    for item in items:
         assert isinstance(item.text, str)
-        assert isinstance(item.x, (int, float))
-        assert isinstance(item.y, (int, float))
-        assert isinstance(item.width, (int, float))
-        assert isinstance(item.height, (int, float))
-        # fontName and fontSize may be None or present
-        if item.fontName is not None:
-            assert isinstance(item.fontName, str)
-        if item.fontSize is not None:
-            assert isinstance(item.fontSize, (int, float))
-
-    def test_bounding_box_fields(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False, precise_bounding_box=True)
-        page = result.pages[0]
-        assert len(page.boundingBoxes) > 0
-        bbox = page.boundingBoxes[0]
-        assert isinstance(bbox, BoundingBox)
-        assert isinstance(bbox.x1, (int, float))
-        assert isinstance(bbox.y1, (int, float))
-        assert isinstance(bbox.x2, (int, float))
-        assert isinstance(bbox.y2, (int, float))
+        assert all(isinstance(value, (int, float)) for value in (item.x, item.y, item.width, item.height))
+        assert item.width >= 0 and item.height >= 0
 
 
-class TestParseOptions:
-    """Test that CLI options are correctly forwarded."""
-
-    def test_invalid_output_format(self):
-        with pytest.raises(ValueError, match="invalid output_format: yaml"):
-            LiteParse(output_format="yaml")
-
-    def test_target_pages(self, parser: LiteParse, invoice_pdf: Path):
-        # invoice.pdf has 2 pages — parse only page 1
-        result = parser.parse(invoice_pdf, ocr_enabled=False, target_pages="1")
-        assert result.num_pages == 1
-        assert result.pages[0].pageNum == 1
-
-    def test_max_pages(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False, max_pages=1)
-        assert result.num_pages == 1
-
-    def test_no_precise_bbox(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(
-            invoice_pdf, ocr_enabled=False, precise_bounding_box=False
-        )
-        assert isinstance(result, ParseResult)
-        # With no precise bbox, boundingBoxes should be empty
-        for page in result.pages:
-            assert len(page.boundingBoxes) == 0
-
-    def test_get_page_helper(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        page1 = result.get_page(1)
-        assert page1 is not None
-        assert page1.pageNum == 1
-        assert result.get_page(999) is None
-
-    def test_multi_page_text_joined(self, parser: LiteParse, invoice_pdf: Path):
-        result = parser.parse(invoice_pdf, ocr_enabled=False)
-        assert result.num_pages == 2
-        # result.text should be the join of all page texts
-        expected = "\n\n".join(p.text for p in result.pages)
-        assert result.text == expected
+def test_font_metadata(invoice_pdf):
+    result = PdfOcr(ocr_enabled=False, extract_text_metadata=True).parse(invoice_pdf)
+    assert any(item.font_name and item.font_size for item in result.pages[0].text_items)
 
 
-class TestParseErrors:
-    """Test error handling."""
+def test_word_bounding_boxes(invoice_pdf):
+    result = PdfOcr(ocr_enabled=False, emit_word_boxes=True).parse(invoice_pdf)
+    words = [word for item in result.pages[0].text_items for word in item.words]
+    assert words
+    assert all(isinstance(word, WordBox) and word.width > 0 and word.height > 0 for word in words)
 
-    def test_file_not_found(self, parser: LiteParse):
-        with pytest.raises(FileNotFoundError):
-            parser.parse("/nonexistent/file.pdf")
 
-    def test_cli_not_found(self):
-        parser = LiteParse(cli_path="/nonexistent/liteparse")
-        # subprocess raises FileNotFoundError when the binary doesn't exist
-        with pytest.raises((ParseError, FileNotFoundError, OSError)):
-            parser.parse(Path(__file__))  # any existing file
+def test_word_boxes_default_off(parser, invoice_pdf):
+    assert all(not item.words for item in parser.parse(invoice_pdf).pages[0].text_items)
 
-    def test_timeout(self, parser: LiteParse, invoice_pdf: Path):
-        # Extremely short timeout should fail
-        with pytest.raises(TimeoutError):
-            parser.parse(invoice_pdf, timeout=0.001)
 
-    @pytest.mark.asyncio
-    async def test_file_not_found_async(self, parser: LiteParse):
-        with pytest.raises(FileNotFoundError):
-            await parser.parse_async("/nonexistent/file.pdf")
+def test_invalid_output_format():
+    with pytest.raises(ValueError, match="output_format"):
+        PdfOcr(output_format="yaml")
 
-    @pytest.mark.asyncio
-    async def test_cli_not_found_async(self):
-        parser = LiteParse(cli_path="/nonexistent/liteparse")
-        # subprocess raises FileNotFoundError when the binary doesn't exist
-        with pytest.raises((ParseError, FileNotFoundError, OSError)):
-            parser.parse(Path(__file__))  # any existing file
 
-    @pytest.mark.asyncio
-    async def test_timeout_async(self, parser: LiteParse, invoice_pdf: Path):
-        with pytest.raises(TimeoutError):
-            await parser.parse_async(invoice_pdf, timeout=0.001)
+def test_target_pages(multi_page_pdf):
+    result = PdfOcr(ocr_enabled=False, target_pages="2").parse(multi_page_pdf)
+    assert result.num_pages == 1
+    assert result.pages[0].page_num == 2
+    assert result.total_pages > 1
+
+
+def test_max_pages(multi_page_pdf):
+    result = PdfOcr(ocr_enabled=False, max_pages=1).parse(multi_page_pdf)
+    assert result.num_pages == 1
+    assert result.total_pages > 1
+
+
+def test_get_page(parser, invoice_pdf):
+    result = parser.parse(invoice_pdf)
+    assert result.get_page(1) is result.pages[0]
+    assert result.get_page(999) is None
+
+
+def test_multi_page_text_joined(parser, multi_page_pdf):
+    result = parser.parse(multi_page_pdf)
+    assert result.num_pages > 1
+    assert result.text == "\n\n".join(page.text for page in result.pages)
+
+
+def test_resolved_config():
+    parser = PdfOcr(ocr_enabled=False, max_pages=3, ocr_language="eng", extract_form_fields=True, keep_clipped_text=True, render_form_fields=True)
+    config = parser.get_config()
+    assert isinstance(config, PdfOcrConfig)
+    assert not config.ocr_enabled
+    assert config.max_pages == 3 and config.ocr_language == "eng"
+    assert config.extract_form_fields
+    assert config.keep_clipped_text
+    assert config.render_form_fields
+    native = parser._native.config
+    native_fields = {name for name in dir(native) if not name.startswith("_")}
+    public_fields = {field.name for field in fields(PdfOcrConfig)}
+    assert native_fields == public_fields
+    for name in public_fields:
+        assert getattr(config, name) == getattr(native, name), name
+
+
+def test_markdown_and_blocks(invoice_pdf):
+    result = PdfOcr(ocr_enabled=False, output_format="markdown", extract_blocks=True).parse(invoice_pdf)
+    assert result.pages[0].markdown
+    assert result.pages[0].blocks
+    assert any(block.text for block in result.pages[0].blocks)
+
+
+def test_search(parser, invoice_pdf):
+    items = parser.parse(invoice_pdf).pages[0].text_items
+    matches = search_items(items, "Sample")
+    assert matches
+    assert matches[0].width > 0 and matches[0].height > 0
+
+
+def test_document_metadata(invoice_pdf):
+    result = PdfOcr(ocr_enabled=False, extract_document_metadata=True).parse(invoice_pdf)
+    assert result.doc_meta is not None
+    assert result.doc_meta.file_version is not None
+    assert result.doc_meta.raw_file_size == invoice_pdf.stat().st_size
+
+
+def test_invalid_bytes(parser):
+    with pytest.raises(ParseError):
+        parser.parse(b"not a PDF")
+
+
+def test_file_not_found(parser):
+    with pytest.raises(FileNotFoundError):
+        parser.parse("/nonexistent/file.pdf")
+
+
+@pytest.mark.asyncio
+async def test_file_not_found_async(parser):
+    with pytest.raises(FileNotFoundError):
+        await parser.aparse("/nonexistent/file.pdf")
+
+
+@pytest.mark.asyncio
+async def test_concurrent_parses(parser, invoice_pdf):
+    results = await asyncio.gather(*(parser.aparse(invoice_pdf) for _ in range(3)))
+    assert all(result.text == results[0].text for result in results)

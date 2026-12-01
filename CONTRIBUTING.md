@@ -1,14 +1,14 @@
-# Contributing to LiteParse
+# Contributing to PdfOcr
 
-Thank you for your interest in contributing to LiteParse! This document provides guidelines and information for contributors.
+Thank you for your interest in contributing to PdfOcr! This document provides guidelines and information for contributors.
 
 ## Getting Started
 
 1. Fork the repository
 2. Clone your fork:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/liteparse.git
-   cd liteparse
+   git clone https://github.com/YOUR_USERNAME/pdfocr.git
+   cd pdfocr
    ```
 3. Install prerequisites (see [Development Prerequisites](#development-prerequisites))
 
@@ -28,21 +28,21 @@ We are less interested in:
 
 ## Architecture Overview
 
-LiteParse is written in Rust with bindings for multiple platforms:
+PdfOcr is written in Rust with bindings for multiple platforms:
 
 ```
 crates/
-├── liteparse/           # Core Rust library (parsing, grid projection, OCR, output)
+├── pdfocr/           # Core Rust library (parsing, grid projection, OCR, output)
 ├── pdfium-sys/          # Raw FFI bindings to PDFium (auto-downloads pdfium)
 ├── pdfium/              # Safe Rust wrapper around pdfium-sys
-├── liteparse-napi/      # Node.js native addon (napi-rs)
-├── liteparse-python/    # Python extension module (PyO3 + maturin)
-└── liteparse-wasm/      # WebAssembly bindings (wasm-bindgen + wasm-pack)
+├── pdfocr-napi/      # Node.js native addon (napi-rs)
+├── pdfocr-python/    # Python extension module (PyO3 + maturin)
+└── pdfocr-wasm/      # WebAssembly bindings (wasm-bindgen + wasm-pack)
 
 packages/
-├── node/                # Node.js package (@llamaindex/liteparse)
-├── python/              # Python package (liteparse)
-└── wasm/                # WASM package (@llamaindex/liteparse-wasm)
+├── node/                # Node.js package (pdfocr)
+├── python/              # Python package (pdfocr)
+└── wasm/                # WASM package (pdfocr-wasm)
 ```
 
 ## Development Prerequisites
@@ -81,12 +81,12 @@ PDFium is **auto-downloaded** by the `pdfium-sys` build script — no manual set
 
 ### Important: Workspace-wide `cargo build` will fail
 
-The binding crates (`liteparse-python`, `liteparse-napi`, `liteparse-wasm`) each require their own specialized toolchain to link correctly. A plain `cargo build` at the workspace root will fail because, for example, the Python bindings need a Python interpreter to resolve `_Py*` symbols.
+The binding crates (`pdfocr-python`, `pdfocr-napi`, `pdfocr-wasm`) each require their own specialized toolchain to link correctly. A plain `cargo build` at the workspace root will fail because, for example, the Python bindings need a Python interpreter to resolve `_Py*` symbols.
 
 ### Core Rust library only
 
 ```bash
-cargo build -p liteparse
+cargo build -p pdfocr
 ```
 
 ### Node.js bindings (napi-rs)
@@ -99,14 +99,14 @@ npm run build          # Builds Rust → .node addon, copies pdfium, compiles TS
 
 Individual steps:
 ```bash
-npm run build:rs       # napi build (compiles liteparse-napi crate)
+npm run build:rs       # napi build (compiles pdfocr-napi crate)
 npm run build:pdfium   # Copies pdfium shared library alongside the addon
 npm run build:ts       # Compiles TypeScript wrapper
 ```
 
 To test locally, import from the package directly or use `npm link`:
 ```js
-import { LiteParse } from './packages/node/dist/lib.js';
+import { PdfOcr } from './packages/node/dist/lib.js';
 ```
 
 ### Python bindings (maturin + PyO3)
@@ -135,9 +135,9 @@ cd packages/python
 maturin develop        # Builds Rust and installs into active virtualenv
 ```
 
-`maturin develop` compiles the `liteparse-python` crate and installs the resulting package into your current Python virtual environment. Then test with:
+`maturin develop` compiles the `pdfocr-python` crate and installs the resulting package into your current Python virtual environment. Then test with:
 ```python
-import liteparse
+import pdfocr
 ```
 
 ### WASM bindings (wasm-pack)
@@ -155,7 +155,7 @@ Run the WASM OCR stage tests from the repository root:
 
 ```bash
 NODE_PATH="$PWD/scripts/browser-compat/stage-test-support" \
-  wasm-pack test --node crates/liteparse-wasm --test ocr_stages
+  wasm-pack test --node crates/pdfocr-wasm --test ocr_stages
 ```
 
 These tests run the WASM recognition stage in Node.js. They use a mock OCR
@@ -173,7 +173,7 @@ node dist/cli.js parse document.pdf
 
 # Python CLI
 cd packages/python && maturin develop
-lit parse document.pdf
+pdfocr parse document.pdf
 ```
 
 ### Linting & Formatting
@@ -190,18 +190,18 @@ When working on the grid projection algorithm, you can enable built-in debug log
 **Debug logging** traces every decision the projection makes — block detection, anchor extraction, snap assignment, rendering, and flowing text classification:
 
 ```bash
-lit parse document.pdf --debug
-lit parse document.pdf --debug --debug-page 3
-lit parse document.pdf --debug --debug-text-filter "Total" "Revenue"
-lit parse document.pdf --debug --debug-region "0,100,300,200"
-lit parse document.pdf --debug --debug-output ./debug-output
+pdfocr parse document.pdf --debug
+pdfocr parse document.pdf --debug --debug-page 3
+pdfocr parse document.pdf --debug --debug-text-filter "Total" "Revenue"
+pdfocr parse document.pdf --debug --debug-region "0,100,300,200"
+pdfocr parse document.pdf --debug --debug-output ./debug-output
 ```
 
 **Visual grid export** generates PNG images showing text boxes color-coded by snap type (blue=left, red=right, green=center, gray=floating, yellow=flowing) with anchor lines overlaid:
 
 ```bash
-lit parse document.pdf --debug-visualize
-lit parse document.pdf --debug-visualize --debug-output ./my-debug
+pdfocr parse document.pdf --debug-visualize
+pdfocr parse document.pdf --debug-visualize --debug-output ./my-debug
 ```
 
 ## Pull Requests
@@ -221,6 +221,17 @@ When you submit a PR, a number of CICD checks will run. Among these, your code w
 - For parsing issues, include a test document if possible
 - Approved PRs merge through a merge queue, which re-runs CI on the PR combined with the PRs queued ahead of it, so there is no need to rebase onto `main` before merging
 
+## Publishing Rust crates
+
+Publish the first version of each new crate from an authenticated maintainer
+checkout. Publish `pdfocr-pdfium-sys`, then `pdfocr-pdfium`, then `pdfocr` so each
+dependency exists when Cargo verifies the package. crates.io requires an API
+token for the first version of a crate.
+
+After each crate exists, configure its [crates.io Trusted Publisher](https://crates.io/docs/trusted-publishing)
+for `pujahalder34675-creator/pdfocr`, workflow `release-crates.yml`, and environment
+`release`. The GitHub Actions release workflow then requests a short-lived token.
+
 ## Reporting Issues
 
 ### Parsing Issues
@@ -230,7 +241,7 @@ If you're reporting a problem with document parsing:
 1. **You must attach the document** or provide a way to reproduce the issue
 2. Include the command you ran
 3. Show the expected vs actual output
-4. Include your LiteParse version (`lit --version`)
+4. Include your PdfOcr version (`pdfocr --version`)
 
 Issues without reproducible examples will be closed.
 
@@ -244,7 +255,7 @@ For other bugs:
 
 ## Questions?
 
-- Open a [Discussion](https://github.com/run-llama/liteparse/discussions) for questions
+- Open a [Discussion](https://github.com/pujahalder34675-creator/pdfocr/discussions) for questions
 - Check existing issues before opening new ones
 - Read the [README](README.md) for usage documentation
 

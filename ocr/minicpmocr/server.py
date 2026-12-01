@@ -129,7 +129,7 @@ def _block_to_result(block: dict, text: str) -> dict[str, Any]:
 
 
 class MiniCPMOCRServer:
-    """LiteParse OCR server backed by MiniCPM-OCR 1.0.
+    """PdfOcr OCR server backed by MiniCPM-OCR 1.0.
 
     Layout detection runs in this process with the model's bundled PP-DocLayout
     provider; text recognition is delegated to a MiniCPM-OCR inference server

@@ -1,21 +1,38 @@
-# LiteParse Node.js
+# pdfocr Node.js
 
-Node.js/TypeScript bindings for [LiteParse](https://github.com/run-llama/liteparse) — fast, lightweight PDF and document parsing with spatial text extraction.
+Node.js/TypeScript bindings for [pdfocr](https://github.com/pujahalder34675-creator/pdfocr) — fast, lightweight PDF and document parsing with spatial text extraction.
 
 ## Installation
 
+Requires Node.js 18.17 or newer (the native binding uses N-API 9).
+
+The renamed npm packages must be published before registry installation is
+available. Until then, build the checkout from the repository root:
+
 ```bash
-npm i @llamaindex/liteparse
+cd packages/node
+npm ci
+npm run build
 ```
 
-This also installs the `lit` CLI command (use `npm i -g` for global access).
+After a release publishes `pdfocr` and its platform packages:
+
+```bash
+npm i pdfocr
+```
+
+This also installs the `pdfocr` CLI command (use `npm i -g` for global access).
+
+The public parser class is `PdfOcr`, with `PdfOcrConfig` and `PdfOcrInput`
+types. Native addons use the `pdfocr.<platform>.node` basename and model or
+layout environment variables use the `PDFOCR_` prefix.
 
 ## Quick Start
 
 ```typescript
-import { LiteParse } from '@llamaindex/liteparse';
+import { PdfOcr } from 'pdfocr';
 
-const parser = new LiteParse();
+const parser = new PdfOcr();
 const result = await parser.parse('document.pdf');
 console.log(result.text);
 console.log(`Source document pages: ${result.totalPages}`);
@@ -29,10 +46,10 @@ for (const page of result.pages) {
 CommonJS is supported as well:
 
 ```javascript
-const { LiteParse } = require('@llamaindex/liteparse');
+const { PdfOcr } = require('pdfocr');
 
 (async () => {
-  const parser = new LiteParse();
+  const parser = new PdfOcr();
   const result = await parser.parse('document.pdf');
   console.log(result.text);
 })();
@@ -44,7 +61,7 @@ For documents with many text items, consume page batches without retaining
 earlier results:
 
 ```typescript
-const parser = new LiteParse();
+const parser = new PdfOcr();
 for await (const batch of parser.parseBatches('large.pdf', { batchSize: 20 })) {
   await processPages(batch.result.pages);
 }
@@ -61,12 +78,12 @@ materialized result is the problem.
 
 ## Markdown Output
 
-LiteParse can render documents directly to Markdown including headings, tables, lists,
+PdfOcr can render documents directly to Markdown including headings, tables, lists,
 images, and links reconstructed from the spatial layout. Great for feeding LLMs
 and RAG pipelines. The rendered Markdown is returned on `result.text`:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   outputFormat: 'markdown',     // "json" | "text" | "markdown"
   imageMode: 'placeholder',     // "placeholder" | "off" | "embed"
   extractLinks: true,           // render [text](url) link syntax (default: true)
@@ -82,7 +99,7 @@ console.log(result.text); // rendered Markdown
 All options are passed to the constructor:
 
 ```typescript
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrEnabled: true,              // Enable OCR (default: true)
   ocrLanguage: 'eng',           // Tesseract language code
   ocrServerUrl: undefined,       // HTTP OCR server URL (optional)
@@ -154,25 +171,25 @@ report `isSolidFill` per page, plus detected solid `rects` when
 
 ## OCR with ocria-nano
 
-ocria-nano is LiteParse's own OCR and table model package (8.1M parameters, CPU only): a line detector, a script
+ocria-nano is PdfOcr's own OCR and table model package (8.1M parameters, CPU only): a line detector, a script
 router, four recognizers and LayoutNet, a learned table and layout model. It is opt-in: pull it once, after which it
 is the default OCR backend.
 
 ```typescript
-import { LiteParse, models } from "@llamaindex/liteparse";
+import { PdfOcr, models } from "pdfocr";
 
 models.pull("ocria-nano");                 // once: models + ONNX Runtime (60-75 MB); prints the licence notice
-const parser = new LiteParse({ outputFormat: "markdown" });
+const parser = new PdfOcr({ outputFormat: "markdown" });
 const result = await parser.parse("scan.pdf"); // OCR + tables with ocria-nano
 
-new LiteParse({ ocrBackend: "tesseract" });   // Tesseract instead, for this parser
+new PdfOcr({ ocrBackend: "tesseract" });   // Tesseract instead, for this parser
 models.list();                             // installed packages
 models.rm("ocria-nano");                   // remove
 ```
 
-The CLI has the same commands (`lit models pull|list|rm`). With ocria-nano, pages render at 250 dpi (Tesseract: 150)
+The CLI has the same commands (`pdfocr models pull|list|rm`). With ocria-nano, pages render at 250 dpi (Tesseract: 150)
 unless `dpi` is set, and `ocrLanguage` is ignored (it detects each line's script). The model weights are licensed
-separately from LiteParse (see the `LICENSE` installed with them).
+separately from PdfOcr (see the `LICENSE` installed with them).
 
 ## Parsing from Bytes
 
@@ -196,9 +213,9 @@ For high-throughput services, or for cases when you need to enforce a
 runtime timeout, run parses in a pool of persistent worker processes instead:
 
 ```typescript
-import { LiteParse, ParseTimeoutError } from '@llamaindex/liteparse';
+import { PdfOcr, ParseTimeoutError } from 'pdfocr';
 
-const parser = new LiteParse({ poolSize: 4, parseTimeoutMs: 15_000 });
+const parser = new PdfOcr({ poolSize: 4, parseTimeoutMs: 15_000 });
 await parser.warmUp(); // optional: pre-initialize workers (~45ms total)
 
 try {
@@ -232,7 +249,7 @@ with a `needsOcr` verdict and the signals behind it — useful for routing docum
 different pipelines, rejecting ones you can't handle, or estimating cost.
 
 ```typescript
-const parser = new LiteParse();
+const parser = new PdfOcr();
 const pages = await parser.isComplex('document.pdf');
 
 if (pages.some((p) => p.needsOcr)) {
@@ -240,7 +257,7 @@ if (pages.some((p) => p.needsOcr)) {
   const result = await parser.parse('document.pdf');
 } else {
   // Cheap path — skip OCR entirely
-  const result = await new LiteParse({ ocrEnabled: false }).parse('document.pdf');
+  const result = await new PdfOcr({ ocrEnabled: false }).parse('document.pdf');
 }
 
 // Inspect why specific pages were flagged
@@ -262,14 +279,23 @@ for (const page of pages.filter((p) => p.needsOcr)) {
 
 ## CLI
 
-The npm package includes the `lit` CLI:
+The npm package includes the `pdfocr` CLI:
 
 ```bash
-lit parse document.pdf
-lit parse document.pdf --format json -o output.json
-lit parse document.pdf --format json --extract-annotations
-lit parse document.pdf --format json --extract-form-fields
-lit screenshot document.pdf -o ./screenshots
-lit batch-parse ./input ./output
-lit is-complex document.pdf
+pdfocr parse document.pdf
+pdfocr parse document.pdf --format json -o output.json
+pdfocr parse document.pdf --format json --extract-annotations
+pdfocr parse document.pdf --format json --extract-form-fields
+pdfocr screenshot document.pdf -o ./screenshots
+pdfocr batch-parse ./input ./output
+pdfocr is-complex document.pdf
 ```
+
+### Release metadata
+
+Development installs intentionally use the locally built native addon. The
+release workflow generates platform optional dependencies from verified native
+package manifests with `npm run prepare:platform-dependencies` before publishing.
+This keeps `npm ci` reproducible before the renamed platform packages exist in
+the registry. A Linux development build may opt into the installed system OCR
+libraries with `npm run build:rs -- --features system-tesseract`.

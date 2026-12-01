@@ -1,88 +1,49 @@
-"""E2E tests for LiteParse.batch_parse() — validates Python types match CLI output."""
-
-import tempfile
-from pathlib import Path
+"""Bounded-memory native page batches preserve page ranges and text."""
 
 import pytest
 
-from liteparse import (
-    BatchResult,
-    LiteParse,
-    OutputFormat,
-)
+from pdfocr import PdfOcr, ParseBatch, ParseError
 
 
-class TestBatchParseBasic:
-    """Basic batch parsing functionality."""
-
-    def test_batch_parse_returns_batch_result(
-        self, parser: LiteParse, invoice_pdf: Path
-    ):
-        input_dir = invoice_pdf.parent
-        with tempfile.TemporaryDirectory() as tmpdir:
-            result = parser.batch_parse(
-                input_dir,
-                tmpdir,
-                ocr_enabled=False,
-                extension_filter=".pdf",
-            )
-            assert isinstance(result, BatchResult)
-            assert result.output_dir == tmpdir
-
-    def test_batch_parse_creates_output_files(
-        self, parser: LiteParse, invoice_pdf: Path
-    ):
-        input_dir = invoice_pdf.parent
-        with tempfile.TemporaryDirectory() as tmpdir:
-            parser.batch_parse(
-                input_dir,
-                tmpdir,
-                output_format=OutputFormat.TEXT,
-                ocr_enabled=False,
-                extension_filter=".pdf",
-            )
-            output_files = list(Path(tmpdir).rglob("*"))
-            # Should have produced at least one output file
-            assert len(output_files) > 0
-
-    def test_batch_parse_json_format(self, parser: LiteParse, invoice_pdf: Path):
-        input_dir = invoice_pdf.parent
-        with tempfile.TemporaryDirectory() as tmpdir:
-            parser.batch_parse(
-                input_dir,
-                tmpdir,
-                output_format="json",
-                ocr_enabled=False,
-                extension_filter=".pdf",
-            )
-            json_files = list(Path(tmpdir).rglob("*.json"))
-            assert len(json_files) > 0
-
-    @pytest.mark.asyncio
-    async def test_batch_parse_async(self, parser: LiteParse, invoice_pdf: Path):
-        input_dir = invoice_pdf.parent
-        with tempfile.TemporaryDirectory() as tmpdir:
-            result = await parser.batch_parse_async(
-                input_dir,
-                tmpdir,
-                output_format="json",
-                ocr_enabled=False,
-                extension_filter=".pdf",
-            )
-            assert isinstance(result, BatchResult)
-            assert result.output_dir == tmpdir
+def test_batches_cover_document(parser, multi_page_pdf):
+    full = parser.parse(multi_page_pdf)
+    batches = list(parser.parse_batches(multi_page_pdf, batch_size=1))
+    assert len(batches) == full.num_pages > 1
+    assert all(isinstance(batch, ParseBatch) for batch in batches)
+    assert [batch.start_page for batch in batches] == list(range(1, full.num_pages + 1))
+    assert all(batch.start_page == batch.end_page for batch in batches)
+    assert all(batch.total_pages == full.total_pages for batch in batches)
 
 
-class TestBatchParseErrors:
-    """Test error handling."""
+def test_batch_pages_match_parse(parser, multi_page_pdf):
+    full = parser.parse(multi_page_pdf)
+    batches = list(parser.parse_batches(multi_page_pdf, batch_size=1))
+    assert [page.text for batch in batches for page in batch.result.pages] == [page.text for page in full.pages]
 
-    def test_input_dir_not_found(self, parser: LiteParse):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with pytest.raises(FileNotFoundError):
-                parser.batch_parse("/nonexistent/dir", tmpdir)
 
-    @pytest.mark.asyncio
-    async def test_input_dir_not_found_async(self, parser: LiteParse):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with pytest.raises(FileNotFoundError):
-                await parser.batch_parse_async("/nonexistent/dir", tmpdir)
+def test_batch_bytes_match_path(parser, multi_page_pdf):
+    path_batches = list(parser.parse_batches(multi_page_pdf, batch_size=2))
+    bytes_batches = list(parser.parse_batches(multi_page_pdf.read_bytes(), batch_size=2))
+    assert [batch.result.text for batch in path_batches] == [batch.result.text for batch in bytes_batches]
+    assert [(batch.start_page, batch.end_page) for batch in path_batches] == [(batch.start_page, batch.end_page) for batch in bytes_batches]
+
+
+def test_batch_max_pages(multi_page_pdf):
+    batches = list(PdfOcr(ocr_enabled=False, max_pages=2).parse_batches(multi_page_pdf, batch_size=1))
+    assert len(batches) == 2
+    assert batches[-1].end_page == 2
+
+
+def test_batch_missing_file_raises_eagerly(parser):
+    with pytest.raises(FileNotFoundError):
+        parser.parse_batches("/nonexistent/file.pdf")
+
+
+def test_batch_target_pages_conflict(multi_page_pdf):
+    with pytest.raises(ParseError, match="target_pages"):
+        PdfOcr(ocr_enabled=False, target_pages="1").parse_batches(multi_page_pdf)
+
+
+def test_batch_invalid_input(parser):
+    with pytest.raises(ParseError):
+        parser.parse_batches(b"invalid PDF")

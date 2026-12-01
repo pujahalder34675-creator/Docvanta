@@ -1,11 +1,11 @@
 export default {
-  section: "liteparse",
-  label: "LiteParse",
+  section: "pdfocr",
+  label: "PdfOcr",
   content: [
-    { src: "./docs/src/content/docs/liteparse", dest: "liteparse" },
+    { src: "./docs/src/content/docs/pdfocr", dest: "pdfocr" },
   ],
   sidebar: [{
-    label: "LiteParse",
-    content: { type: "autogenerate", directory: "liteparse", collapsed: true },
+    label: "PdfOcr",
+    content: { type: "autogenerate", directory: "pdfocr", collapsed: true },
   }],
 };

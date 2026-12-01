@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from liteparse import LiteParse, ParseError, ParseTimeoutError
+from pdfocr import PdfOcr, ParseError, ParseTimeoutError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SAMPLE_PDF = REPO_ROOT / "integration_tests_data" / "sample.pdf"
@@ -66,8 +66,8 @@ def sample_pdf() -> Path:
 
 
 def test_pool_matches_in_process(sample_pdf):
-    expected = LiteParse(**CFG).parse(sample_pdf)
-    with LiteParse(**CFG, pool_size=2) as pooled:
+    expected = PdfOcr(**CFG).parse(sample_pdf)
+    with PdfOcr(**CFG, pool_size=2) as pooled:
         from_path = pooled.parse(sample_pdf)
         from_bytes = pooled.parse(sample_pdf.read_bytes())
     assert from_path.text == expected.text
@@ -77,12 +77,12 @@ def test_pool_matches_in_process(sample_pdf):
 
 def test_parse_timeout_requires_pool():
     with pytest.raises(ValueError, match="pool_size"):
-        LiteParse(parse_timeout=5)
+        PdfOcr(parse_timeout=5)
 
 
 def test_timeout_kills_worker_and_pool_recovers(sample_pdf):
     slow_doc = _grid_pdf(64000)  # parses in seconds, not before the deadline
-    with LiteParse(**CFG, pool_size=1, parse_timeout=0.5) as pooled:
+    with PdfOcr(**CFG, pool_size=1, parse_timeout=0.5) as pooled:
         pooled.warm_up()
         with pytest.raises(ParseTimeoutError) as excinfo:
             pooled.parse(slow_doc)
@@ -97,23 +97,23 @@ def test_timeout_names_the_file(tmp_path):
     slow_path = tmp_path / "rogue.pdf"
     slow_path.write_bytes(_grid_pdf(64000))
     # The doc parses in ~0.35s, so a 0.5s budget only ever tripped because
-    # worker spawn + `import liteparse` were charged to it. Pick a timeout the
+    # worker spawn + `import pdfocr` were charged to it. Pick a timeout the
     # parse itself blows through, so the assertion does not depend on how slow
     # process startup happens to be on the machine running the suite.
-    with LiteParse(**CFG, pool_size=1, parse_timeout=0.1) as pooled:
+    with PdfOcr(**CFG, pool_size=1, parse_timeout=0.1) as pooled:
         with pytest.raises(ParseTimeoutError) as excinfo:
             pooled.parse(slow_path)
     assert excinfo.value.source == str(slow_path.absolute())
 
 
 def test_parse_error_propagates_from_worker():
-    with LiteParse(**CFG, pool_size=1) as pooled:
+    with PdfOcr(**CFG, pool_size=1) as pooled:
         with pytest.raises(ParseError):
             pooled.parse(b"%PDF-1.4 not actually a pdf")
 
 
 def test_close_shuts_down_workers(sample_pdf):
-    pooled = LiteParse(**CFG, pool_size=2)
+    pooled = PdfOcr(**CFG, pool_size=2)
     pooled.parse(sample_pdf)
     pooled.close()
     workers = list(pooled._pool._workers)

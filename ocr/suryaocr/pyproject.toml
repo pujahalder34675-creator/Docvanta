@@ -1,7 +1,7 @@
 [project]
-name = "suryaocr-liteparse"
+name = "suryaocr-pdfocr"
 version = "0.1.0"
-description = "Surya OCR 2 server conforming to the LiteParse OCR API"
+description = "Surya OCR 2 server conforming to the PdfOcr OCR API"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [

@@ -40,7 +40,7 @@ export RUSTFLAGS="-C target-feature=-crt-static"
 cd packages/python
 rm -rf dist
 
-# pyproject.toml's [tool.maturin] include rule expects liteparse/libpdfium.so
+# pyproject.toml's [tool.maturin] include rule expects pdfocr/libpdfium.so
 # to exist at build time so it gets packed into the wheel. pdfium-sys's build
 # script downloads pdfium into ~/.cache/pdfium-rs; we need to compile once
 # (which triggers the download) and then copy the .so into place before the
@@ -62,15 +62,15 @@ maturin build --release --out dist --target x86_64-unknown-linux-musl
 WHEEL=$(ls dist/*.whl | head -n1)
 echo "Built wheel: $WHEEL"
 
-# The extension module lives at liteparse/_liteparse*.so inside the wheel.
+# The extension module lives at pdfocr/_pdfocr*.so inside the wheel.
 # Inspect its DT_NEEDED entries (clang + libc++ runtime) and bundle anything
 # non-system next to it, same logic as build-musl-node.sh. We use a scratch
 # dir to unpack/repack the wheel.
 WORK=$(mktemp -d)
 unzip -q "$WHEEL" -d "$WORK"
 
-EXT=$(find "$WORK/liteparse" -maxdepth 1 -name '_liteparse*.so' | head -n1)
-[ -n "$EXT" ] || { echo "ERROR: could not find _liteparse*.so in wheel"; exit 1; }
+EXT=$(find "$WORK/pdfocr" -maxdepth 1 -name '_pdfocr*.so' | head -n1)
+[ -n "$EXT" ] || { echo "ERROR: could not find _pdfocr*.so in wheel"; exit 1; }
 echo "Extension module: $EXT"
 echo "DT_NEEDED for extension:"
 ldd "$EXT" || true

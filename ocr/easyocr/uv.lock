@@ -162,7 +162,7 @@ wheels = [
 ]
 
 [[package]]
-name = "easyocr-liteparse"
+name = "easyocr-pdfocr"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

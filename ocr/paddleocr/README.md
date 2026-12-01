@@ -1,6 +1,6 @@
 # PaddleOCR Service
 
-This is a simple Flask server that wraps PaddleOCR to conform to the LiteParse OCR API specification (see `../../OCR_API_SPEC.md`).
+This is a simple Flask server that wraps PaddleOCR to conform to the PdfOcr OCR API specification (see `../../OCR_API_SPEC.md`).
 
 PaddleOCR is especially fast and accurate for Chinese, Japanese, and Korean languages.
 
@@ -42,7 +42,7 @@ curl -X POST -F "file=@image.png" -F "language=zh" http://localhost:8829/ocr
 }
 ```
 
-This conforms to the LiteParse OCR API specification.
+This conforms to the PdfOcr OCR API specification.
 
 ## Supported Languages
 
@@ -71,24 +71,24 @@ PaddleOCR is optimized for speed and accuracy:
 - **Accurate**: Especially for Asian languages (Chinese, Japanese, Korean)
 - **Lightweight**: Smaller model sizes
 
-## Use with LiteParse
+## Use with PdfOcr
 
-Once the server is running, use it with LiteParse:
+Once the server is running, use it with PdfOcr:
 
 ```bash
 # Parse with PaddleOCR
-lit parse document.pdf --ocr-server-url http://localhost:8829/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8829/ocr
 
 # With specific language
-lit parse document.pdf --ocr-server-url http://localhost:8829/ocr --ocr-language zh
+pdfocr parse document.pdf --ocr-server-url http://localhost:8829/ocr --ocr-language zh
 ```
 
 Or in code:
 
 ```typescript
-import { LiteParse } from 'liteparse';
+import { PdfOcr } from 'pdfocr';
 
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrServerUrl: 'http://localhost:8829/ocr',
   ocrLanguage: 'zh',
 });

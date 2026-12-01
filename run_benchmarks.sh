@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# run_benchmarks.sh — reproduce the LiteParse markdown benchmark sweep.
+# run_benchmarks.sh — reproduce the PdfOcr markdown benchmark sweep.
 #
-# Runs LiteParse (and, by default, the model-free competitors) across the three
+# Runs PdfOcr (and, by default, the model-free competitors) across the three
 # tracked benchmarks — olmOCR-bench, opendataloader-bench, ParseBench — and prints
 # a comparison table per benchmark. See LAUNCH_BENCHMARKS.md for the published run.
 #
@@ -10,15 +10,15 @@
 #   ./run_benchmarks.sh [options]
 #
 # Options:
-#   --liteparse-only        Only run LiteParse (skip all competitor tools).
-#   --competitors-only      Only run the model-free competitors (keep existing LiteParse outputs).
+#   --pdfocr-only        Only run PdfOcr (skip all competitor tools).
+#   --competitors-only      Only run the model-free competitors (keep existing PdfOcr outputs).
 #   --benches=LIST          Comma-separated subset of: olmocr,opendataloader,parsebench
 #                           (default: all three).
-#   --skip-build            Don't rebuild the lit binary / Python binding.
+#   --skip-build            Don't rebuild the pdfocr binary / Python binding.
 #   --out=DIR               Where to write logs + the summary (default: bench_results/latest).
-#   --ocr=MODE              LiteParse OCR mode: none (default), tesseract, or paddle.
+#   --ocr=MODE              PdfOcr OCR mode: none (default), tesseract, or paddle.
 #                           paddle = the HTTP PaddleOCR server (ocr/paddleocr, port 8829;
-#                           override with LITEPARSE_PADDLE_OCR_URL). OCR modes run with
+#                           override with PDFOCR_PADDLE_OCR_URL). OCR modes run with
 #                           num_workers=4 and low harness concurrency — OCR is resource-hungry.
 #                           Outputs land under mode-suffixed names (liteparse_tesseract, …) so
 #                           all modes coexist and show up together in SUMMARY.md.
@@ -29,12 +29,12 @@
 #   - pdf_inspector needs the `pdf2md` binary (cargo install pdf-inspector).
 #   - nutrient is commercial and is NOT re-run here; see LAUNCH_BENCHMARKS.md for its
 #     preserved opendataloader-bench numbers.
-set -uo pipefail
+set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-LITEPARSE_ONLY=0
+PDFOCR_ONLY=0
 COMPETITORS_ONLY=0
 SKIP_BUILD=0
 BENCHES="olmocr opendataloader parsebench"
@@ -43,7 +43,7 @@ OCR_MODE="none"
 
 for arg in "$@"; do
   case "$arg" in
-    --liteparse-only) LITEPARSE_ONLY=1 ;;
+    --pdfocr-only) PDFOCR_ONLY=1 ;;
     --competitors-only) COMPETITORS_ONLY=1 ;;
     --skip-build)     SKIP_BUILD=1 ;;
     --benches=*)      BENCHES="${arg#*=}"; BENCHES="${BENCHES//,/ }" ;;
@@ -54,10 +54,29 @@ for arg in "$@"; do
   esac
 done
 
+PY="${PDFOCR_BENCHMARK_PYTHON:-$ROOT/.venv/bin/python}"
+for bench in $BENCHES; do
+  case "$bench" in
+    olmocr) harness="$ROOT/olmocr/olmOCR-bench/bench_data" ;;
+    opendataloader) harness="$ROOT/opendataloader-bench" ;;
+    parsebench) harness="$ROOT/ParseBench" ;;
+    *) echo "Unknown benchmark: $bench" >&2; exit 2 ;;
+  esac
+  if [ ! -d "$harness" ]; then
+    echo "Required external benchmark checkout/data is missing: $harness" >&2
+    exit 2
+  fi
+done
+if [ ! -x "$PY" ]; then
+  echo "Benchmark Python is missing: $PY (set PDFOCR_BENCHMARK_PYTHON to the harness environment)" >&2
+  exit 2
+fi
 mkdir -p "$OUT"
-PY="$ROOT/.venv/bin/python"
 
-# --- OCR mode → per-harness LiteParse engine/pipeline names ---------------
+# External benchmark adapters still register the legacy engine IDs below and
+# read LITEPARSE_BIN. These contracts belong to the separately installed harnesses;
+# the executable passed to them is the rebranded pdfocr CLI.
+# --- OCR mode → per-harness engine/pipeline names --------------------------
 case "$OCR_MODE" in
   none)
     OLM_LP="liteparse"; OLM_LP_NAME="liteparse"; ODL_LP="liteparse"; PB_LP="liteparse_markdown"; PB_CONC=6 ;;
@@ -67,7 +86,7 @@ case "$OCR_MODE" in
   paddle)
     OLM_LP="liteparse:ocr_engine=paddle:num_workers=4:name=liteparse_paddle"; OLM_LP_NAME="liteparse_paddle"
     ODL_LP="liteparse-paddle"; PB_LP="liteparse_markdown_paddle"; PB_CONC=3
-    PURL="${LITEPARSE_PADDLE_OCR_URL:-http://localhost:8829/ocr}"
+    PURL="${PDFOCR_PADDLE_OCR_URL:-http://localhost:8829/ocr}"
     curl -s -m 5 -o /dev/null "${PURL%/ocr}/" || echo "WARNING: no PaddleOCR server answering at $PURL (start: cd ocr/paddleocr && uv run server.py)" >&2 ;;
   *) echo "Unknown --ocr mode: $OCR_MODE (none|tesseract|paddle)" >&2; exit 2 ;;
 esac
@@ -81,8 +100,8 @@ for cand in /opt/homebrew/opt/openjdk@11/bin /opt/homebrew/opt/openjdk/bin /opt/
 done
 if [ -n "$JAVA11_BIN" ]; then export PATH="$JAVA11_BIN:$PATH"; fi
 
-run_engines() {  # echoes the engine list for a benchmark, honoring --liteparse-only / --competitors-only
-  if [ "$LITEPARSE_ONLY" = "1" ]; then echo "$1"; return; fi
+run_engines() {  # echoes the engine list for a benchmark, honoring --pdfocr-only / --competitors-only
+  if [ "$PDFOCR_ONLY" = "1" ]; then echo "$1"; return; fi
   shift
   if [ "$COMPETITORS_ONLY" = "1" ]; then shift; fi
   echo "$@"
@@ -91,8 +110,8 @@ run_engines() {  # echoes the engine list for a benchmark, honoring --liteparse-
 # === 1. Build artifacts =======================================================
 if [ "$COMPETITORS_ONLY" = "1" ]; then SKIP_BUILD=1; fi
 if [ "$SKIP_BUILD" = "0" ]; then
-  echo "### Building lit binary + Python binding ..."
-  cargo build --release --bin lit || { echo "cargo build failed"; exit 1; }
+  echo "### Building pdfocr binary + Python binding ..."
+  cargo build --release --bin pdfocr || { echo "cargo build failed"; exit 1; }
   ( cd packages/python && maturin develop --release ) || { echo "maturin build failed"; exit 1; }
 else
   echo "### Skipping build (--skip-build)"
@@ -121,7 +140,7 @@ if [[ " $BENCHES " == *" opendataloader "* ]]; then
   for E in $(run_engines "$ODL_LP" "$ODL_LP" opendataloader markitdown); do
     echo "  run $E"; stamp "odl_$E start"
     ( cd opendataloader-bench && \
-      LITEPARSE_BIN="$ROOT/target/release/lit" \
+      LITEPARSE_BIN="$ROOT/target/release/pdfocr" \
       ../.venv/bin/python src/run.py --engine "$E" --force ) \
         > "$OUT/odl_$E.log" 2>&1
     stamp "odl_$E end"
@@ -134,7 +153,7 @@ if [[ " $BENCHES " == *" parsebench "* ]]; then
   for P in $(run_engines "$PB_LP" "$PB_LP" markitdown opendataloader_markdown pdf_inspector); do
     echo "  run $P"; stamp "parsebench_$P start"
     EXTRA="--force"; [[ "$P" == liteparse* ]] && EXTRA="--force -m $PB_CONC"
-    ( cd ParseBench && LITEPARSE_BIN="$ROOT/target/release/lit" \
+    ( cd ParseBench && LITEPARSE_BIN="$ROOT/target/release/pdfocr" \
       ../.venv/bin/parse-bench run "$P" --open_report=False $EXTRA ) \
         > "$OUT/parsebench_$P.log" 2>&1
     stamp "parsebench_$P end"
@@ -173,7 +192,7 @@ if 'olmocr' in BENCHES:
     order=[e for e in ['liteparse','liteparse_tesseract','liteparse_paddle','markitdown','opendataloader','pdf_inspector'] if e in data]
     if order:
         hdr=['Engine','Overall']+cats
-        rows=[[e]+[data[e]['Overall']]+[data[e][c] for c in cats] for e in order]
+        rows=[[e.replace('liteparse', 'pdfocr')]+[data[e]['Overall']]+[data[e][c] for c in cats] for e in order]
         print("## olmOCR-bench (% pass)\n"); print(table(rows,hdr)); print()
 
 # --- opendataloader: read evaluation.json ---
@@ -183,7 +202,7 @@ if 'opendataloader' in BENCHES:
         f=f"{ROOT}/opendataloader-bench/prediction/{e}/evaluation.json"
         if not os.path.exists(f): continue
         s=json.load(open(f))['metrics']['score']
-        rows.append([e,'%.4f'%s['overall_mean'],'%.4f'%s['nid_mean'],'%.4f'%s['teds_mean'],'%.4f'%s['mhs_mean']])
+        rows.append([e.replace('liteparse', 'pdfocr'),'%.4f'%s['overall_mean'],'%.4f'%s['nid_mean'],'%.4f'%s['teds_mean'],'%.4f'%s['mhs_mean']])
     if rows:
         print("## opendataloader-bench\n")
         print(table(rows,['Engine','Overall','NID','TEDS','MHS']))
@@ -196,8 +215,8 @@ if 'parsebench' in BENCHES:
           ('text_content',['avg_content_faithfulness','avg_rule_pass_rate'],'Content_Faithfulness'),
           ('text_formatting',['avg_semantic_formatting','avg_rule_pass_rate'],'Semantic_Formatting'),
           ('layout',['avg_layout_element_rule_pass_rate','avg_rule_pass_rate'],'Visual_Grounding')]
-    pipes=[('liteparse_markdown','LiteParse'),('liteparse_markdown_tesseract','LiteParse+tesseract'),
-           ('liteparse_markdown_paddle','LiteParse+paddle'),
+    pipes=[('liteparse_markdown','pdfocr'),('liteparse_markdown_tesseract','pdfocr+tesseract'),
+           ('liteparse_markdown_paddle','pdfocr+paddle'),
            ('markitdown','markitdown'),('opendataloader_markdown','opendataloader'),
            ('pdf_inspector','pdf-inspector')]
     rows=[]; lay_n=None

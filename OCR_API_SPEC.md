@@ -1,10 +1,10 @@
-# LiteParse OCR API Specification
+# PdfOcr OCR API Specification
 
-This document defines the standard HTTP API that OCR servers must implement to work with LiteParse.
+This document defines the standard HTTP API that OCR servers must implement to work with PdfOcr.
 
 ## Overview
 
-LiteParse expects a simple HTTP endpoint that accepts an image and returns text with bounding boxes. Your OCR server can internally use any OCR engine (EasyOCR, PaddleOCR, Tesseract, Cloud APIs, etc.) as long as it conforms to this API.
+PdfOcr expects a simple HTTP endpoint that accepts an image and returns text with bounding boxes. Your OCR server can internally use any OCR engine (EasyOCR, PaddleOCR, Tesseract, Cloud APIs, etc.) as long as it conforms to this API.
 
 ## Endpoint
 
@@ -27,7 +27,7 @@ POST /ocr
 | `dense_ocr_detection` | string | No | `true` runs denser text detection. |
 | `return_bbox_angles` | string | No | `true` returns each line's angle in `result_meta`. |
 
-LiteParse sends `file` and `language`, plus every field in `ocr_request_fields` / `ocrRequestFields` as given, with the page's entry in `ocr_page_request_fields` / `ocrPageRequestFields` merged over them. A `language` entry replaces the default. LiteParse adds no other field, so `correct_rotation`, `return_word_boxes`, `dense_ocr_detection` and `return_bbox_angles` are sent only when the caller sets them. Servers may ignore any of these fields.
+PdfOcr sends `file` and `language`, plus every field in `ocr_request_fields` / `ocrRequestFields` as given, with the page's entry in `ocr_page_request_fields` / `ocrPageRequestFields` merged over them. A `language` entry replaces the default. PdfOcr adds no other field, so `correct_rotation`, `return_word_boxes`, `dense_ocr_detection` and `return_bbox_angles` are sent only when the caller sets them. Servers may ignore any of these fields.
 
 ### Language Codes
 
@@ -72,12 +72,12 @@ Your server should map these to whatever format your underlying OCR engine expec
 | `results[].text` | string | Recognized text content |
 | `results[].bbox` | [number, number, number, number] | Axis-aligned bounding box `[x1, y1, x2, y2]` where (x1,y1) is top-left and (x2,y2) is bottom-right |
 | `results[].confidence` | number | Confidence score between 0.0 and 1.0 |
-| `results[].polygon` | [[number, number], ×4] | **Optional.** 4-point detection polygon ordered top-left → top-right → bottom-right → bottom-left **in the glyphs' upright reading frame**. Lets LiteParse recover rotation for vertical/sideways text. |
-| `results[].words` | array | **Optional.** Measured word boxes inside this result, in reading order, each `{"text", "bbox": [x1, y1, x2, y2]}` in image pixels. LiteParse uses them as the result's word boxes when their count matches the words in `text` after cleanup. Otherwise, and when a result has no measured words, the result keeps one box for the whole line. |
+| `results[].polygon` | [[number, number], ×4] | **Optional.** 4-point detection polygon ordered top-left → top-right → bottom-right → bottom-left **in the glyphs' upright reading frame**. Lets PdfOcr recover rotation for vertical/sideways text. |
+| `results[].words` | array | **Optional.** Measured word boxes inside this result, in reading order, each `{"text", "bbox": [x1, y1, x2, y2]}` in image pixels. PdfOcr uses them as the result's word boxes when their count matches the words in `text` after cleanup. Otherwise, and when a result has no measured words, the result keeps one box for the whole line. |
 
-A server that returns the `{"result": [[quad, text, score], ...]}` shape may send the measured words as a top-level `words` list parallel to `result`: `words[i]` is a list of `{"bbox": [[x, y] ×4], "text"}` for `result[i]`. LiteParse drops all of them when the two lists differ in length. Each word's box is the bounds of its quad.
+A server that returns the `{"result": [[quad, text, score], ...]}` shape may send the measured words as a top-level `words` list parallel to `result`: `words[i]` is a list of `{"bbox": [[x, y] ×4], "text"}` for `result[i]`. PdfOcr drops all of them when the two lists differ in length. Each word's box is the bounds of its quad.
 
-The same shape may also send `result_meta`, a list parallel to `result`: `result_meta[i]` is `{"r": degrees}`, the rotation of `result[i]` clockwise on screen in (-180, 180], or `{}` when the line is upright. LiteParse takes each line's rotation from it, snapped to the nearest right angle, and drops the whole list when its length differs from `result`. Without it, LiteParse infers rotation from the order of the quad's points.
+The same shape may also send `result_meta`, a list parallel to `result`: `result_meta[i]` is `{"r": degrees}`, the rotation of `result[i]` clockwise on screen in (-180, 180], or `{}` when the line is upright. PdfOcr takes each line's rotation from it, snapped to the nearest right angle, and drops the whole list when its length differs from `result`. Without it, PdfOcr infers rotation from the order of the quad's points.
 
 ## Example
 
@@ -140,7 +140,7 @@ Always return axis-aligned bounding boxes as `[x1, y1, x2, y2]`:
 - `x2, y2` = bottom-right corner
 - `x2 > x1` and `y2 > y1`
 
-If your OCR engine returns rotated boxes or polygon coordinates, convert them to axis-aligned boxes by taking min/max coordinates. **Additionally**, you are encouraged to forward the raw 4-point polygon as `polygon` (TL → TR → BR → BL in the upright reading frame) — LiteParse uses it to detect vertical/sideways text (e.g. legal-document sidebars) and route it through its rotation reading-order handler instead of flattening it into body lines.
+If your OCR engine returns rotated boxes or polygon coordinates, convert them to axis-aligned boxes by taking min/max coordinates. **Additionally**, you are encouraged to forward the raw 4-point polygon as `polygon` (TL → TR → BR → BL in the upright reading frame) — PdfOcr uses it to detect vertical/sideways text (e.g. legal-document sidebars) and route it through its rotation reading-order handler instead of flattening it into body lines.
 
 ### Confidence Scores
 
@@ -188,10 +188,10 @@ curl -X POST http://localhost:8080/ocr \
 # }
 ```
 
-Use with LiteParse:
+Use with PdfOcr:
 
 ```bash
-lit parse document.pdf --ocr-server-url http://localhost:8080/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8080/ocr
 ```
 
 ## FAQ
@@ -218,7 +218,7 @@ Yes, return `{"results": []}` if no text is detected.
 
 ### Q: Should I filter low-confidence results?
 
-You can, but LiteParse will also handle filtering based on its own thresholds.
+You can, but PdfOcr will also handle filtering based on its own thresholds.
 
 ### Q: What image formats should I accept?
 
@@ -230,7 +230,7 @@ Optional. If your OCR engine supports it, you can auto-correct rotation before p
 
 ### Q: What about multi-page documents?
 
-LiteParse handles page splitting. Your server only needs to process single images.
+PdfOcr handles page splitting. Your server only needs to process single images.
 
 ### Q: Performance considerations?
 

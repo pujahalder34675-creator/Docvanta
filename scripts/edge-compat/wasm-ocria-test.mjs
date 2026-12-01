@@ -1,5 +1,5 @@
 /**
- * Edge runtime test for ocria-nano in the LiteParse WASM module: a Miniflare
+ * Edge runtime test for ocria-nano in the PdfOcr WASM module: a Miniflare
  * (Cloudflare Workers) instance loads the WASM module and the ocria-nano models
  * (as data modules) and OCRs a PDF or an image (PNG, JPEG, ...).
  *
@@ -16,8 +16,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
 
-const wasmPath = resolve(ROOT, "packages/wasm/pkg/liteparse_wasm_bg.wasm");
-const gluePath = resolve(ROOT, "packages/wasm/pkg/liteparse_wasm.js");
+const wasmPath = resolve(ROOT, "packages/wasm/pkg/pdfocr_wasm_bg.wasm");
+const gluePath = resolve(ROOT, "packages/wasm/pkg/pdfocr_wasm.js");
 const pdfPath = process.argv[2] ?? resolve(ROOT, "demo/docs/apple-10k-2024.pdf");
 const modelDir = process.env.OCRIA_MODELS;
 if (!modelDir) {
@@ -37,7 +37,7 @@ glueSource = glueSource.replace(/export\s+default\s+__wbg_init\s*;?/g, "");
 glueSource = glueSource.replace(/export\s*\{\s*initSync\s*(?:,\s*__wbg_init\s+as\s+default\s*)?\}\s*;?/g, "");
 
 const workerScript = `
-import __liteparse_wasm_mod from "liteparse.wasm";
+import __pdfocr_wasm_mod from "pdfocr.wasm";
 ${MODEL_FILES.map((f, i) => `import m${i} from "${f}";`).join("\n")}
 
 ${glueSource}
@@ -49,7 +49,7 @@ let ocria;
 export default {
   async fetch(request) {
     try {
-      initSync({ module: __liteparse_wasm_mod });
+      initSync({ module: __pdfocr_wasm_mod });
       const t0 = Date.now();
       ocria ??= OcriaNano.load({
         det: u8("det.onnx"), detMeta: u8("det.meta.json"), router: u8("router.onnx"),
@@ -57,7 +57,7 @@ export default {
         tablenet: u8("tablenet.bin"),
       });
       const t1 = Date.now();
-      const parser = LiteParse.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown" }, ocria);
+      const parser = PdfOcr.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown" }, ocria);
       const result = await parser.parse(new Uint8Array(await request.arrayBuffer()));
       return Response.json({ ok: true, pages: result.pages.length, textLength: result.text.length,
         loadMs: t1 - t0, parseMs: Date.now() - t1, head: result.text.slice(0, 200) });
@@ -73,7 +73,7 @@ async function main() {
   const mf = new Miniflare({
     modules: [
       { type: "ESModule", path: "worker.mjs", contents: workerScript },
-      { type: "CompiledWasm", path: "liteparse.wasm", contents: readFileSync(wasmPath) },
+      { type: "CompiledWasm", path: "pdfocr.wasm", contents: readFileSync(wasmPath) },
       ...MODEL_FILES.map((f) => ({ type: "Data", path: f, contents: readFileSync(resolve(modelDir, f)) })),
     ],
     compatibilityDate: "2024-01-01",

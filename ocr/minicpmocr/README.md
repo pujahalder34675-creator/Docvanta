@@ -1,7 +1,7 @@
 # MiniCPM-OCR Service
 
 A FastAPI server wrapping [MiniCPM-OCR 1.0](https://github.com/OpenBMB/MiniCPM-OCR)
-to conform to the LiteParse OCR API specification (see `../../OCR_API_SPEC.md`).
+to conform to the PdfOcr OCR API specification (see `../../OCR_API_SPEC.md`).
 
 MiniCPM-OCR is a 1.3B document-parsing model for Chinese and English. It is
 block-level: this server runs the model's bundled PP-DocLayout layout detector
@@ -54,7 +54,7 @@ curl -X POST http://localhost:8832/ocr \
 ```
 
 ```bash
-lit parse document.pdf --ocr-server-url http://localhost:8832/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8832/ocr
 ```
 
 ## Docker
@@ -63,11 +63,11 @@ The image contains the API and the layout model only; the inference server
 runs separately and is reached through `MINICPM_OCR_BASE_URL`.
 
 ```bash
-docker build -t minicpm-ocr-liteparse .
+docker build -t minicpm-ocr-pdfocr .
 docker run --rm -p 8832:8832 \
   -e MINICPM_OCR_BASE_URL=http://host.docker.internal:18499 \
   -v minicpm-ocr-layout:/models/layout \
-  minicpm-ocr-liteparse
+  minicpm-ocr-pdfocr
 ```
 
 Mount `/models/layout` to keep the PP-DocLayoutV3 download across container

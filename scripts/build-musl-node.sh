@@ -20,19 +20,19 @@ curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --defaul
 
 # napi produces a cdylib (.node) which MUST be dynamically linked against libc.
 export RUSTFLAGS="-C target-feature=-crt-static"
-npx napi build --cargo-cwd ../../crates/liteparse-napi --platform --release --js false --dts native.d.ts --target x86_64-unknown-linux-musl .
+npx napi build --cargo-cwd ../../crates/pdfocr-napi --platform --release --js false --dts native.d.ts --target x86_64-unknown-linux-musl .
 
 # The resulting .node has DT_NEEDED entries for the clang+libc++ runtime
 # (libc++.so.1, libc++abi.so.1, libunwind.so.1) which are not present on stock
 # node:20-alpine. Bundle them next to the .node so the $ORIGIN rpath
-# (set by liteparse-napi/build.rs) finds them at dlopen time. Same pattern we
+# (set by pdfocr-napi/build.rs) finds them at dlopen time. Same pattern we
 # use for libpdfium.so.
 #
 # We use `ldd` to discover the exact DT_NEEDED list rather than hard-coding it,
 # so future toolchain changes (e.g. clang adding a new runtime dep) don't
 # silently break the smoke test. Anything resolved under /usr/lib that isn't a
 # core musl/libc/loader file gets copied.
-NODE_FILE=$(ls liteparse.*.node | head -n1)
+NODE_FILE=$(ls pdfocr.*.node | head -n1)
 echo "DT_NEEDED for $NODE_FILE:"
 ldd "$NODE_FILE" || true
 # ldd on musl exits 0 even for unresolved deps and prints them; parse names.

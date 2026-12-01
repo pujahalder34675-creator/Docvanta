@@ -1,10 +1,10 @@
-# LiteParse - Agent Documentation
+# PdfOcr - Agent Documentation
 
 > This file provides comprehensive context for AI coding agents working on this codebase.
 
 ## Project Overview
 
-**LiteParse** is an open-source PDF parsing library written in **Rust**, focused on fast, lightweight document processing with spatial text extraction. It runs entirely locally with zero cloud dependencies by default.
+**PdfOcr** is an open-source PDF parsing library written in **Rust**, focused on fast, lightweight document processing with spatial text extraction. It runs entirely locally with zero cloud dependencies by default.
 
 Language bindings are provided for **Node.js/TypeScript** (via napi-rs), **Python** (via PyO3), and **WebAssembly** (via wasm-bindgen).
 
@@ -18,13 +18,13 @@ Language bindings are provided for **Node.js/TypeScript** (via napi-rs), **Pytho
 ## Directory Structure
 
 ```
-liteparse/
+pdfocr/
 ├── crates/
-│   ├── liteparse/          # Core Rust library + CLI binary
+│   ├── pdfocr/          # Core Rust library + CLI binary
 │   │   └── src/
 │   │       ├── main.rs         # CLI entry point (clap)
 │   │       ├── lib.rs          # Library root
-│   │       ├── parser.rs       # LiteParse orchestrator
+│   │       ├── parser.rs       # PdfOcr orchestrator
 │   │       ├── config.rs       # Configuration types and defaults
 │   │       ├── types.rs        # Core data types (ParseResult, TextItem, etc.)
 │   │       ├── projection.rs   # Spatial grid projection (layout reconstruction)
@@ -41,21 +41,21 @@ liteparse/
 │   │           ├── mod.rs
 │   │           ├── json.rs
 │   │           └── text.rs
-│   ├── liteparse-napi/     # Node.js bindings (napi-rs)
-│   ├── liteparse-python/   # Python bindings (PyO3 / maturin)
-│   ├── liteparse-wasm/     # WASM bindings (wasm-bindgen)
+│   ├── pdfocr-napi/     # Node.js bindings (napi-rs)
+│   ├── pdfocr-python/   # Python bindings (PyO3 / maturin)
+│   ├── pdfocr-wasm/     # WASM bindings (wasm-bindgen)
 │   ├── pdfium/             # Rust wrapper around PDFium C API
 │   └── pdfium-sys/         # PDFium FFI (C → Rust) bindings
 ├── packages/
 │   ├── node/               # npm package: TS wrapper + CLI around native binary
 │   │   └── src/
-│   │       ├── lib.ts          # Public LiteParse class for Node.js
+│   │       ├── lib.ts          # Public PdfOcr class for Node.js
 │   │       ├── cli.ts          # CLI entry point (commander)
 │   │       └── native.ts       # Native binary loader
 │   ├── python/             # PyPI package: Python wrapper around native binary
-│   │   └── liteparse/
+│   │   └── pdfocr/
 │   │       ├── __init__.py
-│   │       ├── parser.py       # Public LiteParse class for Python
+│   │       ├── parser.py       # Public PdfOcr class for Python
 │   │       ├── types.py        # Python dataclass types
 │   │       └── cli.py          # CLI entry point
 │   └── wasm/               # WASM npm package
@@ -79,11 +79,11 @@ liteparse/
 
 ### 1. Rust Core with Language Bindings
 The core parsing logic is written in Rust for performance and safety. Language-specific crates expose the same API surface:
-- `liteparse-napi` → Node.js via napi-rs
-- `liteparse-python` → Python via PyO3/maturin
-- `liteparse-wasm` → Browser via wasm-bindgen
+- `pdfocr-napi` → Node.js via napi-rs
+- `pdfocr-python` → Python via PyO3/maturin
+- `pdfocr-wasm` → Browser via wasm-bindgen
 
-Each binding crate is thin — it wraps the core `liteparse` crate's types and async API.
+Each binding crate is thin — it wraps the core `pdfocr` crate's types and async API.
 
 ### 2. OCR Engine Trait
 OCR functionality uses a trait-based abstraction (`OcrEngine`). This allows:
@@ -92,7 +92,7 @@ OCR functionality uses a trait-based abstraction (`OcrEngine`). This allows:
 - Custom JS-side OCR in the WASM build via a callback interface
 
 ### 3. Spatial Grid Projection
-The most complex (and important!) part of the codebase (`crates/liteparse/src/projection.rs`). Uses:
+The most complex (and important!) part of the codebase (`crates/pdfocr/src/projection.rs`). Uses:
 - **Anchor-based layout**: Tracks text alignment (left, right, center, floating)
 - **Forward anchors**: Carry alignment information between lines
 - **Column detection**: Identifies multi-column layouts
@@ -103,35 +103,35 @@ The most complex (and important!) part of the codebase (`crates/liteparse/src/pr
 OCR only runs on embedded images where text extraction failed, not the entire document. This balances accuracy with performance.
 
 ### 5. Configuration
-Uses a default-first approach where users only override what they need. See `crates/liteparse/src/config.rs` for defaults.
+Uses a default-first approach where users only override what they need. See `crates/pdfocr/src/config.rs` for defaults.
 
 ### 6. Format Conversion via External Tools
-Rather than implementing format parsers, LiteParse converts office file formats using system tools (LibreOffice) into PDF. This provides broad format support with minimal code.
+Rather than implementing format parsers, PdfOcr converts office file formats using system tools (LibreOffice) into PDF. This provides broad format support with minimal code.
 
 ## Common Tasks
 
 ### Adding a New Output Format
-1. Create new file in `crates/liteparse/src/output/`
+1. Create new file in `crates/pdfocr/src/output/`
 2. Add variant to `OutputFormat` enum in `config.rs`
 3. Wire it up in `main.rs` and binding crates
 
 ### Adding a New OCR Engine
-1. Implement `OcrEngine` trait in `crates/liteparse/src/ocr/`
+1. Implement `OcrEngine` trait in `crates/pdfocr/src/ocr/`
 2. Add initialization logic in `parser.rs`
 3. Add configuration options in `config.rs`
 
 ### Modifying Text Extraction Logic
-Key files in `crates/liteparse/src/`:
+Key files in `crates/pdfocr/src/`:
 - `projection.rs` — Layout reconstruction (most complex)
 - `extract.rs` — Raw text item extraction from PDFium
 - `text_clip.rs` — Shared clip visibility, decided per word (any visible glyph keeps the word; leader runs trim per glyph; `keep_clipped_text` disables it): PDFium clip points already include the object matrix; compose only ancestor form matrices and inherit ancestor clips.
 - `ocr_merge.rs` — Merging OCR and native text
 
 ### Adding CLI Options
-1. Add field to `LiteParseConfig` in `config.rs`
+1. Add field to `PdfOcrConfig` in `config.rs`
 2. Add clap arg in `main.rs`
 3. Wire through `parser.rs`
-4. Expose in binding crates (`liteparse-napi`, `liteparse-python`, `liteparse-wasm`)
+4. Expose in binding crates (`pdfocr-napi`, `pdfocr-python`, `pdfocr-wasm`)
 
 ### Adding / Modifying Node.js Wrapper
 - Edit `packages/node/src/lib.ts` for library API changes
@@ -139,9 +139,9 @@ Key files in `crates/liteparse/src/`:
 - The native binary interface is defined in `packages/node/src/native.ts`
 
 ### Adding / Modifying Python Wrapper
-- Edit `packages/python/liteparse/parser.py` for library API changes
-- Types are in `packages/python/liteparse/types.py`
-- CLI entry point is `packages/python/liteparse/cli.py`
+- Edit `packages/python/pdfocr/parser.py` for library API changes
+- Types are in `packages/python/pdfocr/types.py`
+- CLI entry point is `packages/python/pdfocr/cli.py`
 
 ## Key Dependencies
 
@@ -160,11 +160,11 @@ Key files in `crates/liteparse/src/`:
 
 ## Entry Points
 
-- **Rust CLI**: `crates/liteparse/src/main.rs`
-- **Rust Library**: `crates/liteparse/src/lib.rs` → `parser.rs` contains `LiteParse` struct
-- **Node.js**: `packages/node/src/lib.ts` exports `LiteParse` class
-- **Python**: `packages/python/liteparse/parser.py` exports `LiteParse` class
-- **WASM**: `crates/liteparse-wasm/` exposes `LiteParse` via wasm-bindgen
+- **Rust CLI**: `crates/pdfocr/src/main.rs`
+- **Rust Library**: `crates/pdfocr/src/lib.rs` → `parser.rs` contains `PdfOcr` struct
+- **Node.js**: `packages/node/src/lib.ts` exports `PdfOcr` class
+- **Python**: `packages/python/pdfocr/parser.py` exports `PdfOcr` class
+- **WASM**: `crates/pdfocr-wasm/` exposes `PdfOcr` via wasm-bindgen
 
 ## Related Documentation
 

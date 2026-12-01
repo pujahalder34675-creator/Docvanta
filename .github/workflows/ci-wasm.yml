@@ -52,7 +52,7 @@ jobs:
       - id: diff
         env:
           EVENT_NAME: ${{ github.event_name }}
-          PATHS_REGEX: '^(crates/|Cargo\.toml$|Cargo\.lock$|packages/wasm/|scripts/browser-compat/|scripts/edge-compat/|\.cargo/|\.github/workflows/ci-wasm\.yml$)'
+          PATHS_REGEX: '^(crates/|Cargo\.toml$|Cargo\.lock$|package(-lock)?\.json$|packages/wasm/|scripts/browser-compat/|scripts/edge-compat/|\.cargo/|\.github/workflows/ci-wasm\.yml$)'
         run: |
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -76,6 +76,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -100,18 +102,22 @@ jobs:
       - name: Test WASM OCR stages
         env:
           NODE_PATH: ${{ github.workspace }}/scripts/browser-compat/stage-test-support
-        run: wasm-pack test --node crates/liteparse-wasm --test ocr_stages
+        run: wasm-pack test --node crates/pdfocr-wasm --test ocr_stages
 
       - name: Build WASM package
         working-directory: packages/wasm
         run: npm run build
 
+      - name: Test web, Node.js and bundler target integration
+        working-directory: packages/wasm
+        run: npm run test:targets
+
       - name: Verify output
         run: |
-          test -f packages/wasm/pkg/liteparse_wasm_bg.wasm
-          test -f packages/wasm/pkg/liteparse_wasm.js
-          test -f packages/wasm/pkg/liteparse_wasm.d.ts
-          WASM_SIZE=$(stat --format=%s packages/wasm/pkg/liteparse_wasm_bg.wasm)
+          test -f packages/wasm/pkg/pdfocr_wasm_bg.wasm
+          test -f packages/wasm/pkg/pdfocr_wasm.js
+          test -f packages/wasm/pkg/pdfocr_wasm.d.ts
+          WASM_SIZE=$(stat --format=%s packages/wasm/pkg/pdfocr_wasm_bg.wasm)
           echo "WASM binary size: $(numfmt --to=iec $WASM_SIZE)"
 
       - name: Upload artifacts
@@ -129,10 +135,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Download WASM artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -142,11 +150,14 @@ jobs:
 
       - name: Install Playwright
         run: |
-          npm install playwright@latest
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts
+          npm exec -- playwright install --with-deps chromium
 
       - name: Run browser parse test
         run: node scripts/browser-compat/wasm-test.mjs
+
+      - name: Run the demo upload and resource cleanup tests
+        run: node packages/wasm/scripts/test-demo.mjs
 
   edge-test:
     runs-on: ubuntu-latest
@@ -156,6 +167,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -168,13 +181,7 @@ jobs:
           path: packages/wasm/pkg/
 
       - name: Install Miniflare
-        # Pinned, NOT @latest: miniflare@latest currently resolves to a 5.x
-        # alpha whose `new Miniflare()` options schema replaced the 4.x
-        # single-worker form (`modules: [...]`) used by
-        # scripts/edge-compat/wasm-test.mjs with a nested `workers: [...]`
-        # shape. There is no root package.json/lockfile in this repo, so the
-        # version has to live here. Bump deliberately, re-running the test.
-        run: npm install --no-save miniflare@4.20260730.0
+        run: npm ci --ignore-scripts
 
       - name: Run edge runtime parse test
         run: node scripts/edge-compat/wasm-test.mjs

@@ -1,6 +1,6 @@
 // Entry point for pool worker processes, forked by pool.ts.
 
-import { native, type LiteParseNative } from "./native.js";
+import { native, type PdfOcrNative } from "./native.js";
 import { toParseResult } from "./lib.js";
 
 // A worker must never outlive its pool: when the parent exits (or kills the
@@ -19,13 +19,13 @@ type WorkerMessage =
   | { type: "parse"; payload: string | Uint8Array }
   | { type: "stop" };
 
-let parser: LiteParseNative | null = null;
+let parser: PdfOcrNative | null = null;
 
 process.on("message", async (msg: WorkerMessage) => {
   switch (msg.type) {
     case "init": {
       try {
-        parser = new native.LiteParse(msg.config);
+        parser = new native.PdfOcr(msg.config);
       } catch (e) {
         process.send!({
           type: "initError",

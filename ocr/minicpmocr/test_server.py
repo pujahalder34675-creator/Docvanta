@@ -151,7 +151,7 @@ def test_health_endpoint() -> None:
     assert response.json() == {"status": "healthy"}
 
 
-def test_ocr_maps_blocks_to_liteparse_shape() -> None:
+def test_ocr_maps_blocks_to_pdfocr_shape() -> None:
     block = _block(
         bbox=[1.4, 2.6, 10.2, 20.8],
         image=np.full((18, 9, 3), 255, dtype=np.uint8),

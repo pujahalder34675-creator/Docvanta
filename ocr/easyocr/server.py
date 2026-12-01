@@ -1,11 +1,14 @@
+from __future__ import annotations
+
 import io
 import logging
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
-import easyocr
+if TYPE_CHECKING:
+    import easyocr
 import numpy as np
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.datastructures import UploadFile
 from fastapi.param_functions import File, Form
 from PIL import Image
@@ -44,21 +47,26 @@ class EasyOCRServer:
             if language in LANG_MAP:
                 language = LANG_MAP[language]
 
+            # Decode before initializing a reader: a bad upload should not
+            # trigger a model download or reach the recognizer.
+            try:
+                image_data = await file.read()
+                with Image.open(io.BytesIO(image_data)) as image:
+                    image_array = np.array(image)
+            except (OSError, ValueError, Image.DecompressionBombError) as error:
+                raise HTTPException(status_code=400, detail=f"Invalid image: {error}") from error
+
             if self.reader is None or self.current_language != language:
                 print(f"Initializing EasyOCR reader for language: {language}")
+                import easyocr
+
                 self.reader = easyocr.Reader([language], gpu=False)
                 self.current_language = language
-
-            image_data = await file.read()
-            image = Image.open(io.BytesIO(image_data))
-
-            # Convert to numpy array
-            image_array = np.array(image)
 
             # Run OCR
             results = self.reader.readtext(image_array)  # type: ignore
 
-            # Format results according to LiteParse OCR API spec
+            # Format results according to PdfOcr OCR API spec
             # Convert from EasyOCR format: [[[x1,y1], [x2,y2], [x3,y3], [x4,y4]], text, confidence]
             # To standard format: { text, bbox: [x1, y1, x2, y2], confidence }
             formatted = []

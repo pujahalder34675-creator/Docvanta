@@ -6,8 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const pkg = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "pkg");
-const { initSync, LiteParse, OcriaNano } = await import(path.join(pkg, "liteparse_wasm.js"));
-initSync({ module: fs.readFileSync(path.join(pkg, "liteparse_wasm_bg.wasm")) });
+const { initSync, PdfOcr, OcriaNano } = await import(path.join(pkg, "pdfocr_wasm.js"));
+initSync({ module: fs.readFileSync(path.join(pkg, "pdfocr_wasm_bg.wasm")) });
 
 const dir = process.env.OCRIA_MODELS;
 if (!dir) throw new Error("set OCRIA_MODELS to an ocria-nano model directory");
@@ -21,7 +21,7 @@ const ocria = OcriaNano.load({
   tablenet: read("tablenet.bin"),
 });
 console.log(`models loaded in ${(performance.now() - t).toFixed(0)} ms (LayoutNet: ${ocria.hasLayoutModel})`);
-const parser = LiteParse.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown", keepHeadersFooters: true, extractLinks: false }, ocria);
+const parser = PdfOcr.withOcriaNano({ ocrEnabled: true, outputFormat: "markdown", keepHeadersFooters: true, extractLinks: false }, ocria);
 for (const f of process.argv.slice(2)) {
   t = performance.now();
   const r = await parser.parse(new Uint8Array(fs.readFileSync(f)));

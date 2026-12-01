@@ -1,7 +1,7 @@
 import {
   native,
-  type LiteParseNative,
-  type LiteParseNativeConfig,
+  type PdfOcrNative,
+  type PdfOcrNativeConfig,
   type NativeParseResult,
   type NativeParsedPage,
   type NativePageInput,
@@ -19,7 +19,7 @@ export { ParseTimeoutError };
 // Public types — match the existing TypeScript API
 // ---------------------------------------------------------------------------
 
-export type LiteParseInput = string | Buffer | Uint8Array;
+export type PdfOcrInput = string | Buffer | Uint8Array;
 export type OutputFormat = "json" | "text" | "markdown";
 export type ImageMode = "off" | "placeholder" | "embed";
 
@@ -40,7 +40,7 @@ export interface PoolOptions {
   parseTimeoutMs?: number;
 }
 
-export interface LiteParseConfig {
+export interface PdfOcrConfig {
   ocrLanguage: string;
   ocrEnabled: boolean;
   ocrServerUrl?: string;
@@ -48,19 +48,19 @@ export interface LiteParseConfig {
   ocrServerHeaders?: Record<string, string>;
   /**
    * Form fields sent as-is with every request to `ocrServerUrl`, next to
-   * `file` and `language` (a `language` entry replaces it). LiteParse adds no
+   * `file` and `language` (a `language` entry replaces it). PdfOcr adds no
    * other field, so you own flags such as `correct_rotation` or
    * `return_word_boxes`. Default empty.
    */
   ocrRequestFields?: Record<string, string>;
   /**
    * Per-page form fields, keyed by 1-based page number, merged over
-   * {@link LiteParseConfig.ocrRequestFields} for that page's request, e.g.
+   * {@link PdfOcrConfig.ocrRequestFields} for that page's request, e.g.
    * `{ 3: { correct_rotation: "false" } }`. Default empty.
    */
   ocrPageRequestFields?: Record<number, Record<string, string>>;
   tessdataPath?: string;
-  /** Built-in OCR engine when no `ocrServerUrl` is set: "tesseract" or "ocria-nano". Default: ocria-nano once pulled (`lit models pull ocria-nano`), else "tesseract". */
+  /** Built-in OCR engine when no `ocrServerUrl` is set: "tesseract" or "ocria-nano". Default: ocria-nano once pulled (`pdfocr models pull ocria-nano`), else "tesseract". */
   ocrBackend?: "tesseract" | "ocria-nano";
   maxPages: number;
   targetPages?: string;
@@ -80,7 +80,7 @@ export interface LiteParseConfig {
   extractLinks: boolean;
   /** Keep running headers/footers in markdown output instead of stripping repeated page-band lines and page chrome (default: false). */
   keepHeadersFooters: boolean;
-  /** Learned table-structure model (weights file path). Born-digital pages get their tables from the model wherever it finds one. Also read from `LITEPARSE_TABLE_MODEL`. */
+  /** Learned table-structure model (weights file path). Born-digital pages get their tables from the model wherever it finds one. Also read from `PDFOCR_TABLE_MODEL`. */
   tableModel?: string;
   /** Keep text hidden by rectangular clips (e.g. overflow from a fixed-height table cell) instead of dropping it (default: false). */
   keepClippedText: boolean;
@@ -159,7 +159,7 @@ export interface LiteParseConfig {
    * Per-page orientation corrections from an upstream orientation classifier
    * (one that saw the rendered page). Each entry names a 1-based page and the
    * clockwise angle (0/90/180/270) by which that page's content *appears*
-   * rotated in its viewport; LiteParse counter-rotates the page before
+   * rotated in its viewport; PdfOcr counter-rotates the page before
    * extraction, so text coordinates, reading order, page dimensions and OCR
    * rasters all come out upright. Applied on top of the PDF's own `/Rotate`.
    * Pages not listed, or past the end of the document, are left unchanged.
@@ -167,9 +167,9 @@ export interface LiteParseConfig {
    */
   pageOrientationCorrections?: PageOrientationCorrection[];
   /**
-   * Compute per-page complexity signals during {@link LiteParse.parse} and
+   * Compute per-page complexity signals during {@link PdfOcr.parse} and
    * attach them to each page as {@link ParsedPage.complexity} (the same signals
-   * {@link LiteParse.isComplex} returns). Default false; enabling it runs an
+   * {@link PdfOcr.isComplex} returns). Default false; enabling it runs an
    * extra vector-text detection pass.
    */
   includeComplexity: boolean;
@@ -190,7 +190,7 @@ export interface CropBox {
 
 /**
  * One page's orientation correction (see
- * {@link LiteParseConfig.pageOrientationCorrections}).
+ * {@link PdfOcrConfig.pageOrientationCorrections}).
  */
 export interface PageOrientationCorrection {
   /** 1-based document page number. */
@@ -251,7 +251,7 @@ export interface TextItem {
 }
 
 /**
- * A vector-graphic primitive supplied to {@link LiteParse.parsePages}. `kind`
+ * A vector-graphic primitive supplied to {@link PdfOcr.parsePages}. `kind`
  * selects the variant: `"stroke"` (uses `x1/y1/x2/y2`) or `"rect"` (uses
  * `x/y/width/height`, top-left origin). Coordinates are viewport space (72 DPI),
  * matching the text items. `hasFill`/`hasStroke` carry the paint intent even
@@ -276,7 +276,7 @@ export interface Graphic {
 }
 
 /**
- * A page of pre-extracted text supplied to {@link LiteParse.parsePages}.
+ * A page of pre-extracted text supplied to {@link PdfOcr.parsePages}.
  * Coordinates are viewport space (top-left origin, 72 DPI). `graphics` is
  * optional; when supplied it enables ruled-table and horizontal-rule detection.
  */
@@ -315,7 +315,7 @@ export interface ParsedPage {
   markdown: string;
   textItems: TextItem[];
   /**
-   * Per-page complexity signals (the same {@link LiteParse.isComplex} returns).
+   * Per-page complexity signals (the same {@link PdfOcr.isComplex} returns).
    * Present only when parsing with `includeComplexity: true`; `undefined`
    * otherwise.
    */
@@ -597,7 +597,7 @@ export interface ScreenshotRect {
 }
 
 /**
- * Per-page complexity signals from {@link LiteParse.isComplex}, used to decide
+ * Per-page complexity signals from {@link PdfOcr.isComplex}, used to decide
  * whether a document needs OCR or other advanced parsing.
  */
 export interface PageComplexityStats {
@@ -684,16 +684,16 @@ export interface LayoutComplexityStats {
 }
 
 // ---------------------------------------------------------------------------
-// LiteParse class
+// PdfOcr class
 // ---------------------------------------------------------------------------
 
-export class LiteParse {
-  private _native: LiteParseNative;
-  private _config: LiteParseConfig;
+export class PdfOcr {
+  private _native: PdfOcrNative;
+  private _config: PdfOcrConfig;
   private _pool: WorkerPool | null = null;
 
-  constructor(userConfig: Partial<LiteParseConfig> & PoolOptions = {}) {
-    const nativeConfig: LiteParseNativeConfig = {
+  constructor(userConfig: Partial<PdfOcrConfig> & PoolOptions = {}) {
+    const nativeConfig: PdfOcrNativeConfig = {
       ocrLanguage: userConfig.ocrLanguage,
       ocrEnabled: userConfig.ocrEnabled,
       ocrServerUrl: userConfig.ocrServerUrl,
@@ -740,7 +740,7 @@ export class LiteParse {
       extractVectorGraphics: userConfig.extractVectorGraphics,
     };
 
-    this._native = new native.LiteParse(nativeConfig);
+    this._native = new native.PdfOcr(nativeConfig);
 
     if (
       userConfig.parseTimeoutMs !== undefined &&
@@ -768,7 +768,7 @@ export class LiteParse {
       ocrRequestFields: resolved.ocrRequestFields ?? {},
       ocrPageRequestFields: resolved.ocrPageRequestFields ?? {},
       tessdataPath: resolved.tessdataPath ?? undefined,
-      ocrBackend: (resolved.ocrBackend as LiteParseConfig["ocrBackend"]) ?? "tesseract",
+      ocrBackend: (resolved.ocrBackend as PdfOcrConfig["ocrBackend"]) ?? "tesseract",
       maxPages: resolved.maxPages ?? 1000,
       targetPages: resolved.targetPages ?? undefined,
       extractScreenshots: resolved.extractScreenshots ?? false,
@@ -809,7 +809,7 @@ export class LiteParse {
     };
   }
 
-  async parse(input: LiteParseInput): Promise<ParseResult> {
+  async parse(input: PdfOcrInput): Promise<ParseResult> {
     // Convert Uint8Array to Buffer for the native side
     const nativeInput =
       typeof input === "string" ? input : Buffer.from(input);
@@ -867,7 +867,7 @@ export class LiteParse {
    * rather than when `parseBatches()` itself is called.
    */
   async *parseBatches(
-    input: LiteParseInput,
+    input: PdfOcrInput,
     options: ParseBatchOptions = {},
   ): AsyncGenerator<ParseBatch> {
     const nativeInput = typeof input === "string" ? input : Buffer.from(input);
@@ -921,7 +921,7 @@ export class LiteParse {
    * entry per page with signals and a `needsOcr` verdict — a cheap pre-OCR
    * check to decide whether a document needs advanced parsing.
    */
-  async isComplex(input: LiteParseInput): Promise<PageComplexityStats[]> {
+  async isComplex(input: PdfOcrInput): Promise<PageComplexityStats[]> {
     const nativeInput =
       typeof input === "string" ? input : Buffer.from(input);
     const stats: NativePageComplexityStats[] =
@@ -930,7 +930,7 @@ export class LiteParse {
   }
 
   async screenshot(
-    input: LiteParseInput,
+    input: PdfOcrInput,
     pageNumbers?: number[],
   ): Promise<ScreenshotResult[]> {
     const nativeInput =
@@ -949,7 +949,7 @@ export class LiteParse {
     }));
   }
 
-  getConfig(): LiteParseConfig {
+  getConfig(): PdfOcrConfig {
     return { ...this._config };
   }
 }
@@ -1142,7 +1142,7 @@ export function searchItems(
 }
 
 // ---------------------------------------------------------------------------
-// models — optional model packages (`lit models`)
+// models — optional model packages (`pdfocr models`)
 // ---------------------------------------------------------------------------
 
 export interface InstalledModel {
@@ -1155,8 +1155,8 @@ export interface InstalledModel {
 }
 
 /**
- * LiteParse's own OCR and table models. Pull once (prints the model licence notice), then
- * parse with `new LiteParse({ ocrBackend: "ocria-nano" })`.
+ * PdfOcr's own OCR and table models. Pull once (prints the model licence notice), then
+ * parse with `new PdfOcr({ ocrBackend: "ocria-nano" })`.
  */
 export const models = {
   /** Download and verify "ocria-nano" (or "ocria-nano@<version>"); resolves to its directory. */
@@ -1172,4 +1172,4 @@ export const models = {
   },
 };
 
-export default LiteParse;
+export default PdfOcr;

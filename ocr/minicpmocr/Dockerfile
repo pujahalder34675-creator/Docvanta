@@ -1,4 +1,4 @@
-# CPU image for the LiteParse OCR API. The MiniCPM-OCR inference server runs
+# CPU image for the PdfOcr OCR API. The MiniCPM-OCR inference server runs
 # separately (vLLM, SGLang, llama.cpp, or Ollama) and is reached through
 # MINICPM_OCR_BASE_URL; this image only adds the PP-DocLayout layout detector.
 FROM python:3.12-slim

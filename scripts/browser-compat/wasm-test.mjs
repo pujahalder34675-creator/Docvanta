@@ -1,5 +1,5 @@
 /**
- * Playwright test that loads the LiteParse WASM module in a real browser
+ * Playwright test that loads the PdfOcr WASM module in a real browser
  * and verifies it can parse a PDF end-to-end.
  *
  * Usage: node scripts/browser-compat/wasm-test.mjs

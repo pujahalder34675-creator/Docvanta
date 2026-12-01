@@ -1,7 +1,7 @@
 [project]
-name = "indraocr-liteparse"
+name = "indraocr-pdfocr"
 version = "0.1.0"
-description = "Indra OCR server conforming to the LiteParse OCR API"
+description = "Indra OCR server conforming to the PdfOcr OCR API"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [

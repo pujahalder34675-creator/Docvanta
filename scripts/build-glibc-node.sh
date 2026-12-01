@@ -68,10 +68,10 @@ curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
 
 # node/npm/npx come from the node:20-bullseye base image; @napi-rs/cli is already
 # present in the host-installed node_modules (mounted via the workspace).
-npx napi build --cargo-cwd ../../crates/liteparse-napi --platform --release \
+npx napi build --cargo-cwd ../../crates/pdfocr-napi --platform --release \
   --js false --dts native.d.ts --target "$TARGET" .
 
-NODE_FILE=$(ls liteparse.*.node | head -n1)
+NODE_FILE=$(ls pdfocr.*.node | head -n1)
 echo "Built native module: $NODE_FILE"
 ls -la ./*.node
 # Fail loudly if the build somehow still references a too-new glibc, so a broken

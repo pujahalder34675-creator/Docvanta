@@ -1078,7 +1078,7 @@ wheels = [
 ]
 
 [[package]]
-name = "suryaocr-liteparse"
+name = "suryaocr-pdfocr"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

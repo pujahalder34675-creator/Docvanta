@@ -1,6 +1,6 @@
 # ocr/
 
-Example OCR server implementations that conform to the LiteParse OCR API specification.
+Example OCR server implementations that conform to the PdfOcr OCR API specification.
 
 These servers allow you to use alternative OCR engines instead of the built-in Tesseract.js.
 
@@ -81,14 +81,14 @@ cd ocr/minicpmocr
 MINICPM_OCR_BASE_URL=http://localhost:18499 uv run server.py
 ```
 
-Then use with LiteParse:
+Then use with PdfOcr:
 
 ```bash
 # CLI
-lit parse document.pdf --ocr-server-url http://localhost:8828/ocr
+pdfocr parse document.pdf --ocr-server-url http://localhost:8828/ocr
 
 # Code
-const parser = new LiteParse({
+const parser = new PdfOcr({
   ocrServerUrl: 'http://localhost:8828/ocr',
   ocrLanguage: 'en',
 });

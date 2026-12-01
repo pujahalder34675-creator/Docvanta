@@ -32,13 +32,13 @@ if [ "$RESOLVED_SOURCE" = "$RESOLVED_DOCUMENTS" ]; then
   SKIP_COPY=true
 fi
 
-LIT="$REPO_ROOT/target/release/lit"
-if [ ! -x "$LIT" ]; then
-  echo "ERROR: lit binary not found at $LIT. Run 'cargo build --release' first."
+PDFOCR_BIN="${PDFOCR_BIN:-$REPO_ROOT/target/release/pdfocr}"
+if [ ! -x "$PDFOCR_BIN" ]; then
+  echo "ERROR: pdfocr binary not found at $PDFOCR_BIN. Run 'cargo build --release' first."
   exit 1
 fi
 
-echo "LiteParse Dataset Generator"
+echo "PdfOcr Dataset Generator"
 echo "==========================="
 echo "Source: $SOURCE_DOCS_DIR"
 echo "Output: $OUTPUT_DIR"
@@ -68,11 +68,11 @@ while IFS= read -r -d '' file; do
     cp "$file" "$DEST_PATH"
   fi
 
-  # Parse with lit and capture JSON output to a temp file (avoids argument list too long)
+  # Parse with pdfocr and capture JSON output to a temp file (avoids argument list too long)
   JSON_TMPFILE=$(mktemp)
   trap "rm -f '$JSON_TMPFILE'" EXIT
   PARSE_ERROR=""
-  if "$LIT" parse --format json --no-ocr -q "$file" > "$JSON_TMPFILE" 2>&1; then
+  if "$PDFOCR_BIN" parse --format json --no-ocr -q "$file" > "$JSON_TMPFILE" 2>&1; then
     # Extract per-page data from JSON
     PAGE_COUNT=$(jq '.pages | length' "$JSON_TMPFILE")
 

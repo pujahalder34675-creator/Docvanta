@@ -246,7 +246,7 @@ wheels = [
 ]
 
 [[package]]
-name = "indraocr-liteparse"
+name = "indraocr-pdfocr"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

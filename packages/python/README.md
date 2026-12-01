@@ -1,21 +1,21 @@
-# LiteParse Python
+# PdfOcr Python
 
-Python bindings for [LiteParse](https://github.com/run-llama/liteparse) — fast, lightweight PDF and document parsing with spatial text extraction.
+Python bindings for [PdfOcr](https://github.com/pujahalder34675-creator/pdfocr) — fast, lightweight PDF and document parsing with spatial text extraction.
 
 ## Installation
 
 ```bash
-pip install liteparse
+pip install pdfocr
 ```
 
-This also installs the `lit` CLI command.
+This also installs the `pdfocr` CLI command.
 
 ## Quick Start
 
 ```python
-from liteparse import LiteParse
+from pdfocr import PdfOcr
 
-parser = LiteParse()
+parser = PdfOcr()
 result = parser.parse("document.pdf")
 print(result.text)
 print(f"Source document pages: {result.total_pages}")
@@ -27,12 +27,12 @@ for page in result.pages:
 
 ## Markdown Output
 
-LiteParse can render documents directly to Markdown including headings, tables, lists,
+PdfOcr can render documents directly to Markdown including headings, tables, lists,
 images, and links reconstructed from the spatial layout. Great for feeding LLMs
 and RAG pipelines. The rendered Markdown is returned on `result.text`:
 
 ```python
-parser = LiteParse(
+parser = PdfOcr(
     output_format="markdown",   # "json" | "text" | "markdown"
     image_mode="placeholder",   # "placeholder" | "off" | "embed"
     extract_links=True,         # render [text](url) link syntax (default: True)
@@ -48,7 +48,7 @@ print(result.text)  # rendered Markdown
 All options are passed to the constructor:
 
 ```python
-parser = LiteParse(
+parser = PdfOcr(
     ocr_enabled=True,              # Enable OCR (default: True)
     ocr_language="eng",            # Tesseract language code
     ocr_server_url=None,           # HTTP OCR server URL (optional)
@@ -108,25 +108,25 @@ fields are API-only and do not alter default CLI JSON.
 
 ## OCR with ocria-nano
 
-ocria-nano is LiteParse's own OCR and table model package (8.1M parameters, CPU only): a line detector, a script
+ocria-nano is PdfOcr's own OCR and table model package (8.1M parameters, CPU only): a line detector, a script
 router, four recognizers and LayoutNet, a learned table and layout model. It is opt-in: pull it once, after which it
 is the default OCR backend.
 
 ```python
-from liteparse import LiteParse, models
+from pdfocr import PdfOcr, models
 
 models.pull("ocria-nano")                  # once: models + ONNX Runtime (60-75 MB); prints the licence notice
-parser = LiteParse(output_format="markdown")
+parser = PdfOcr(output_format="markdown")
 result = parser.parse("scan.pdf")          # OCR + tables with ocria-nano
 
-LiteParse(ocr_backend="tesseract")         # Tesseract instead, for this parser
+PdfOcr(ocr_backend="tesseract")         # Tesseract instead, for this parser
 models.list()                              # installed packages
 models.rm("ocria-nano")                    # remove
 ```
 
-The CLI has the same commands (`lit models pull|list|rm`). With ocria-nano, pages render at 250 dpi (Tesseract: 150)
+The CLI has the same commands (`pdfocr models pull|list|rm`). With ocria-nano, pages render at 250 dpi (Tesseract: 150)
 unless `dpi` is set, and `ocr_language` is ignored (it detects each line's script). The model weights are licensed
-separately from LiteParse (see the `LICENSE` installed with them).
+separately from PdfOcr (see the `LICENSE` installed with them).
 
 ## Parsing from Bytes
 
@@ -145,9 +145,9 @@ lock. For high-throughput services, or cases where you need to enforce a timeout
 run parses in a pool of persistent worker processes instead:
 
 ```python
-from liteparse import LiteParse, ParseTimeoutError
+from pdfocr import PdfOcr, ParseTimeoutError
 
-parser = LiteParse(pool_size=4, parse_timeout=15)
+parser = PdfOcr(pool_size=4, parse_timeout=15)
 parser.warm_up()  # optional: pre-initialize workers (~60ms total)
 
 try:
@@ -155,7 +155,7 @@ try:
 except ParseTimeoutError as e:
     print(f"killed rogue document: {e.source} (deadline {e.timeout}s)")
 
-parser.close()  # or use `with LiteParse(...) as parser:`
+parser.close()  # or use `with PdfOcr(...) as parser:`
 ```
 
 ## Screenshots
@@ -178,7 +178,7 @@ with a `needs_ocr` verdict and the signals behind it — useful for routing docu
 different pipelines, rejecting ones you can't handle, or estimating cost.
 
 ```python
-parser = LiteParse()
+parser = PdfOcr()
 pages = parser.is_complex("document.pdf")
 
 if any(p.needs_ocr for p in pages):
@@ -186,7 +186,7 @@ if any(p.needs_ocr for p in pages):
     result = parser.parse("document.pdf")
 else:
     # Cheap path — skip OCR entirely
-    result = LiteParse(ocr_enabled=False).parse("document.pdf")
+    result = PdfOcr(ocr_enabled=False).parse("document.pdf")
 
 # Inspect why specific pages were flagged
 for page in pages:
@@ -207,14 +207,14 @@ for page in pages:
 
 ## CLI
 
-The Python package includes the `lit` CLI:
+The Python package includes the `pdfocr` CLI:
 
 ```bash
-lit parse document.pdf
-lit parse document.pdf --format json -o output.json
-lit parse document.pdf --format json --extract-annotations
-lit parse document.pdf --format json --extract-form-fields
-lit screenshot document.pdf -o ./screenshots
-lit batch-parse ./input ./output
-lit is-complex document.pdf
+pdfocr parse document.pdf
+pdfocr parse document.pdf --format json -o output.json
+pdfocr parse document.pdf --format json --extract-annotations
+pdfocr parse document.pdf --format json --extract-form-fields
+pdfocr screenshot document.pdf -o ./screenshots
+pdfocr batch-parse ./input ./output
+pdfocr is-complex document.pdf
 ```

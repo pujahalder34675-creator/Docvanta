@@ -6,8 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # --- Markdown docs ---
-SOURCE_DIR="$REPO_ROOT/docs/src/content/docs/liteparse"
-DEST_DIR="$DOCS_REPO/src/content/docs/liteparse"
+SOURCE_DIR="$REPO_ROOT/docs/src/content/docs/pdfocr"
+DEST_DIR="$DOCS_REPO/src/content/docs/pdfocr"
 
 echo "=== Syncing markdown docs ==="
 mkdir -p "$DEST_DIR"

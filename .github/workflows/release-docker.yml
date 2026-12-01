@@ -19,12 +19,12 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME_BASE: run-llama/liteparse-base
-  IMAGE_NAME: run-llama/liteparse
+  IMAGE_NAME_BASE: pujahalder34675-creator/pdfocr-base
+  IMAGE_NAME: pujahalder34675-creator/pdfocr
 
 jobs:
   build-and-publish-base:
-    if: github.repository == 'run-llama/liteparse' || inputs.dry-run
+    if: github.repository == 'pujahalder34675-creator/pdfocr' || inputs.dry-run
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,6 +33,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
@@ -74,7 +76,7 @@ jobs:
           cosign sign --yes "${{ env.REGISTRY }}/${{ env.IMAGE_NAME_BASE }}@${DIGEST}"
 
   build-and-publish-full:
-    if: github.repository == 'run-llama/liteparse' || inputs.dry-run
+    if: github.repository == 'pujahalder34675-creator/pdfocr' || inputs.dry-run
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -83,6 +85,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
@@ -133,20 +137,23 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create git tag
         run: |
           git tag "docker-v${INPUTS_VERSION}"
-          git push origin "docker-v${INPUTS_VERSION}"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "docker-v${INPUTS_VERSION}"
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUTS_VERSION: ${{ inputs.version }}
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: docker-v${{ inputs.version }}
-          name: "Docker v${{ inputs.version }}"
-          body: |
-            Docker images published to GHCR:
-            - `${{ env.REGISTRY }}/${{ env.IMAGE_NAME_BASE }}:v${{ inputs.version }}`
-            - `${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:v${{ inputs.version }}`
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUTS_VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "docker-v${INPUTS_VERSION}" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Docker v${INPUTS_VERSION}" \
+            --notes "$(printf 'Docker images published to GHCR:\n- `%s/%s:v%s`\n- `%s/%s:v%s`\n' \
+              "$REGISTRY" "$IMAGE_NAME_BASE" "$INPUTS_VERSION" "$REGISTRY" "$IMAGE_NAME" "$INPUTS_VERSION")"

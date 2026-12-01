@@ -4,6 +4,7 @@ name: CI - Node Bindings
 on:
   push:
     branches: [main]
+    tags: ['**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -72,9 +73,12 @@ jobs:
     if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
-          - os: xcode-27
+          # Cross-compile regular CI on Intel. Run the addon on Apple Silicon
+          # for explicit runs and tags, where native execution is required.
+          - os: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 'macos-15' || 'macos-15-intel' }}
             target: aarch64-apple-darwin
             node-arch: darwin-arm64
             pdfium-dylib: libpdfium.dylib
@@ -112,7 +116,7 @@ jobs:
             pdfium-dylib: pdfium.dll
 
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 85
+    timeout-minutes: ${{ startsWith(matrix.os, 'macos-') && 45 || 85 }}
     name: Build ${{ matrix.node-arch }}
 
     steps:
@@ -123,6 +127,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
+          package-manager-cache: false
 
       - uses: dtolnay/rust-toolchain@1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0 # 1.95.0
         with:
@@ -135,7 +140,9 @@ jobs:
           sudo apt-get install -y libtesseract-dev libleptonica-dev
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
         with:
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
           path: |
             ~/.cargo/registry
             ~/.cargo/git
@@ -159,9 +166,10 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Cache tesseract-rs build
-        if: ${{ !matrix.use-container }}
+        if: ${{ !matrix.use-container && github.ref_type != 'tag' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
           path: |
             ~/Library/Application Support/tesseract-rs
             ~/.tesseract-rs
@@ -196,9 +204,10 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Cache tesseract-rs build (musl)
-        if: ${{ matrix.use-container }}
+        if: ${{ matrix.use-container && github.ref_type != 'tag' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
           path: ~/.tesseract-rs-musl
           key: tesseract-rs-${{ matrix.os }}-${{ matrix.target }}-${{ steps.tesseract-rs-musl.outputs.version }}
 
@@ -223,7 +232,7 @@ jobs:
             "$HOME/.cache/pdfium-rs" "$HOME/.tesseract-rs-musl" "$GITHUB_WORKSPACE"
 
       - name: Copy pdfium dylib (Unix)
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && matrix.node-arch != 'darwin-arm64'
         working-directory: packages/node
         run: bash scripts/copy-pdfium.sh .
 
@@ -245,8 +254,18 @@ jobs:
             exit 1
           }
 
+      - name: Stage and verify Apple Silicon artifacts
+        if: matrix.node-arch == 'darwin-arm64'
+        working-directory: packages/node
+        run: |
+          cp ../../target/aarch64-apple-darwin/release/deps/libpdfium.dylib .
+          lipo pdfocr.darwin-arm64.node -verify_arch arm64
+          lipo libpdfium.dylib -verify_arch arm64
+
       - name: Build TypeScript
-        if: matrix.use-container || matrix.node-arch == 'linux-arm64-gnu'
+        if: >-
+          matrix.use-container || matrix.node-arch == 'linux-arm64-gnu' ||
+          (matrix.node-arch == 'darwin-arm64' && runner.arch != 'ARM64')
         working-directory: packages/node
         run: npm run build:ts
 
@@ -266,7 +285,9 @@ jobs:
       # Test each native build on its own runner so an unavailable runner for
       # one target cannot prevent tests on the others. npm test builds TypeScript.
       - name: Test ESM + CJS entry points
-        if: ${{ !matrix.use-container && matrix.node-arch != 'linux-arm64-gnu' }}
+        if: >-
+          !matrix.use-container && matrix.node-arch != 'linux-arm64-gnu' &&
+          (matrix.node-arch != 'darwin-arm64' || runner.arch == 'ARM64')
         working-directory: packages/node
         run: npm test
 

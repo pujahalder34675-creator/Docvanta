@@ -1,7 +1,1 @@
-# Hosted runners documented by actions/runner-images. Keep these until the
-# installed actionlint version recognizes them.
-# https://github.com/actions/runner-images#available-images
-self-hosted-runner:
-  labels:
-    - macos-26-intel
-    - xcode-27
+# CI uses standard GitHub-hosted runner labels recognized by actionlint.

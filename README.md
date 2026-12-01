@@ -7,6 +7,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+Docvanta development builds on this engine. See the [feature checklist](FEATURE_CHECKLIST.md) and [current milestone](PROJECT_STATUS_AND_TASK.md) for implementation status and test evidence.
+
 This README was updated for the [pdfocr standalone repository](https://github.com/pujahalder34675-creator/pdfocr),
 based on [LiteParse by LlamaIndex](https://github.com/run-llama/liteparse) at
 [commit `79d6449`](https://github.com/run-llama/liteparse/commit/79d644931b58f0ecd199e778dbbc32cb4fc1a5e8).

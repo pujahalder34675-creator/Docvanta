@@ -42,3 +42,11 @@ If you're exposing PdfOcr through a web service or API:
 5. Don't trust filenames:  Sanitize any paths derived from user input
 
 These concerns are standard for any document processing service and are outside PdfOcr's scope.
+
+## Docvanta processing boundaries
+
+The native CLI processes local files under the operating-system permissions of its caller. Requests sent to a configured HTTP OCR backend contain rendered document content. Keep approved OCR endpoints and credentials under operator control. The optional OCRia server binds to loopback by default, limits request bodies to 64 MiB and uses a semaphore for simultaneous inference. These controls apply to that adapter. A public upload service also needs authenticated requests, authorization per document, isolated workers and bounded decoded input sizes. [OCR client](crates/pdfocr/src/ocr/http_simple.rs) · [OCRia server](crates/pdfocr/src/ocr/ocria/serve.rs)
+
+PDFium downloads use release-specific SHA-256 pins. The optional OCRia downloader checks model files and the ONNX Runtime library or archive. Tesseract can fetch missing traineddata from an upstream mutable branch, so installations requiring reproducible, offline processing should provision and verify exact language files. [PDFium loader build](crates/pdfium-sys/build.rs) · [OCRia installer](crates/pdfocr/src/models.rs) · [Tesseract loader](crates/pdfocr/src/ocr/tesseract.rs)
+
+Treat source documents, rendered images and extracted text as customer data throughout processing, including logs, retries and temporary files. Training requires explicit authorization. Track future hosted-service controls and their tests in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).

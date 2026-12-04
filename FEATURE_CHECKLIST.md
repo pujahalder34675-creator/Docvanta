@@ -40,11 +40,11 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | A30 | Line-level confidence scores | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/rec.rs` computes a recognition score. Cross-backend line-level semantics need validation. |
 | A31 | Automatic OCR error detection | NOT STARTED | — |
 | A32 | Dictionary-assisted correction | NOT STARTED | — |
-| A33 | Low-confidence region reprocessing | NOT STARTED | — |
+| A33 | Low-confidence region reprocessing | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/mod.rs` routes scripts and retries low-confidence recognition within one model family. General backend routing and fallback remain open. |
 | A34 | Region-specific OCR | IMPLEMENTED | `crates/pdfocr/src/parser.rs` and `stages.rs` select regions/pages for OCR. |
 | A35 | Selective OCR | IMPLEMENTED | `crates/pdfocr/src/parser.rs` and `stages.rs` select regions/pages for OCR. |
-| A36 | Automatic OCR model selection | NOT STARTED | — |
-| A37 | Multi-model OCR fallback | NOT STARTED | — |
+| A36 | Automatic OCR model selection | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/mod.rs` routes scripts and retries low-confidence recognition within one model family. General backend routing and fallback remain open. |
+| A37 | Multi-model OCR fallback | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/mod.rs` routes scripts and retries low-confidence recognition within one model family. General backend routing and fallback remain open. |
 | A38 | Native text and OCR result merging | IMPLEMENTED | `crates/pdfocr/src/ocr_merge.rs` merges PDF and recognized items using page geometry. |
 | A39 | Parallel OCR processing | IMPLEMENTED | `crates/pdfocr/src/stages.rs` exposes the bounded OCR work window. |
 | A40 | Searchable PDF generation | NOT STARTED | — |
@@ -153,8 +153,8 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | E15 | Password-protect PDFs | NOT STARTED | — |
 | E16 | Remove PDF passwords with valid authorization | NOT STARTED | — |
 | E17 | Encrypt PDFs | NOT STARTED | — |
-| E18 | Repair supported damaged PDFs | NOT STARTED | — |
-| E19 | Create PDFs from images | IMPLEMENTED | `crates/pdfocr/src/image_pdf.rs` and `conversion.rs` create an intermediate PDF from supported image input. |
+| E18 | Repair supported damaged PDFs | IN PROGRESS | `crates/pdfocr/src/acroform_repair.rs` repairs selected orphaned form widgets while parsing. Durable repaired output remains open. |
+| E19 | Create PDFs from images | IN PROGRESS | `crates/pdfocr/src/image_pdf.rs` creates intermediate PDFs from supported images. A user-facing artifact export remains open. |
 | E20 | Convert scanned documents into searchable PDFs | NOT STARTED | Tracked with A40. Acceptance requires a searchable text layer aligned to the original raster. |
 | E21 | Fill PDF forms | NOT STARTED | — |
 | E22 | Create basic PDF forms | NOT STARTED | — |
@@ -196,13 +196,13 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | F13 | PDF to SVG where technically appropriate | NOT STARTED | — |
 | F14 | PDF to LaTeX | NOT STARTED | — |
 | F15 | PDF to searchable PDF | NOT STARTED | Tracked with A40. Acceptance requires a searchable text layer aligned to the original raster. |
-| F16 | Word to PDF | IMPLEMENTED | `crates/pdfocr/src/conversion.rs` converts supported Office inputs to intermediate PDFs using LibreOffice. |
-| F17 | Excel to PDF | IMPLEMENTED | `crates/pdfocr/src/conversion.rs` converts supported Office inputs to intermediate PDFs using LibreOffice. |
-| F18 | PowerPoint to PDF | IMPLEMENTED | `crates/pdfocr/src/conversion.rs` converts supported Office inputs to intermediate PDFs using LibreOffice. |
+| F16 | Word to PDF | IN PROGRESS | `crates/pdfocr/src/conversion.rs` converts supported Office inputs to intermediate PDFs using LibreOffice. A user-facing artifact export remains open. |
+| F17 | Excel to PDF | IN PROGRESS | `crates/pdfocr/src/conversion.rs` converts supported Office inputs to intermediate PDFs using LibreOffice. A user-facing artifact export remains open. |
+| F18 | PowerPoint to PDF | IN PROGRESS | `crates/pdfocr/src/conversion.rs` converts supported Office inputs to intermediate PDFs using LibreOffice. A user-facing artifact export remains open. |
 | F19 | HTML to PDF | NOT STARTED | — |
 | F20 | Markdown to PDF | NOT STARTED | — |
 | F21 | Text to PDF | NOT STARTED | — |
-| F22 | Images to PDF | IMPLEMENTED | `crates/pdfocr/src/image_pdf.rs` and `conversion.rs` create an intermediate PDF from supported image input. |
+| F22 | Images to PDF | IN PROGRESS | `crates/pdfocr/src/image_pdf.rs` creates intermediate PDFs from supported images. A user-facing artifact export remains open. |
 | F23 | Scanned document to editable text | IMPLEMENTED | `crates/pdfocr/src/parser.rs` and `output/text.rs` produce editable text from recognized pages. |
 | F24 | Scanned document to editable Word | NOT STARTED | — |
 | F25 | Scanned tables to Excel | NOT STARTED | — |
@@ -219,7 +219,7 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | G04 | Chat with Excel documents | NOT STARTED | — |
 | G05 | Chat with scanned documents | NOT STARTED | — |
 | G06 | Document question answering | NOT STARTED | — |
-| G07 | Page-level citations | NOT STARTED | — |
+| G07 | Page-level citations | IN PROGRESS | `crates/pdfocr/src/types.rs` records source pages and the parser can render citation screenshots. Grounded assistant citations remain open. |
 | G08 | Bounding-box-level source references | IN PROGRESS | `crates/pdfocr/src/layout.rs` supplies geometry and item indices. Assistant citations remain open. |
 | G09 | Automatic document summarization | NOT STARTED | — |
 | G10 | Section-specific summarization | NOT STARTED | — |
@@ -290,11 +290,11 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 
 | ID | Feature | Status | Evidence or remaining scope |
 |---|---|---|---|
-| I01 | Homepage | NOT STARTED | — |
+| I01 | Homepage | IN PROGRESS | `wasm-demo-site/index.html` provides a responsive single-PDF file picker/drop area and views of real parsed Markdown source or JSON. Platform integration remains open. |
 | I02 | User registration | NOT STARTED | — |
 | I03 | User login | NOT STARTED | — |
 | I04 | User dashboard | NOT STARTED | — |
-| I05 | Drag-and-drop document uploads | NOT STARTED | — |
+| I05 | Drag-and-drop document uploads | IN PROGRESS | `wasm-demo-site/index.html` provides a responsive single-PDF file picker/drop area and views of real parsed Markdown source or JSON. Platform integration remains open. |
 | I06 | Multiple document uploads | NOT STARTED | — |
 | I07 | Document library | NOT STARTED | — |
 | I08 | Folder management | NOT STARTED | — |
@@ -302,14 +302,14 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | I10 | Interactive PDF viewer | NOT STARTED | — |
 | I11 | Page thumbnails | NOT STARTED | — |
 | I12 | Zoom and navigation | NOT STARTED | — |
-| I13 | Document selection | NOT STARTED | — |
+| I13 | Document selection | IN PROGRESS | `wasm-demo-site/index.html` provides a responsive single-PDF file picker/drop area and views of real parsed Markdown source or JSON. Platform integration remains open. |
 | I14 | OCR text overlays | NOT STARTED | — |
 | I15 | Bounding-box visualization | NOT STARTED | — |
 | I16 | Side-by-side original and extracted content | NOT STARTED | — |
 | I17 | Interactive table preview | NOT STARTED | — |
 | I18 | Manual OCR correction | NOT STARTED | — |
-| I19 | Markdown preview | NOT STARTED | — |
-| I20 | JSON preview | NOT STARTED | — |
+| I19 | Markdown preview | IN PROGRESS | `wasm-demo-site/index.html` provides a responsive single-PDF file picker/drop area and views of real parsed Markdown source or JSON. Platform integration remains open. |
+| I20 | JSON preview | IN PROGRESS | `wasm-demo-site/index.html` provides a responsive single-PDF file picker/drop area and views of real parsed Markdown source or JSON. Platform integration remains open. |
 | I21 | PDF editing workspace | NOT STARTED | — |
 | I22 | Document conversion workspace | NOT STARTED | — |
 | I23 | AI chat interface | NOT STARTED | — |
@@ -330,7 +330,7 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | I38 | Usage monitoring | NOT STARTED | — |
 | I39 | Subscription management | NOT STARTED | — |
 | I40 | Accessibility | NOT STARTED | — |
-| I41 | Responsive mobile layout | NOT STARTED | — |
+| I41 | Responsive mobile layout | IN PROGRESS | `wasm-demo-site/index.html` provides a responsive single-PDF file picker/drop area and views of real parsed Markdown source or JSON. Platform integration remains open. |
 
 ## J · Developer platform
 
@@ -352,11 +352,11 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | J14 | Cancellation endpoints | NOT STARTED | — |
 | J15 | Webhook notifications | NOT STARTED | — |
 | J16 | Configurable extraction schemas | NOT STARTED | — |
-| J17 | Python SDK | IMPLEMENTED | `packages/python/pdfocr/` wraps the Rust engine through PyO3. |
-| J18 | TypeScript SDK | IMPLEMENTED | `packages/node/src/` wraps the Rust engine through N-API. |
+| J17 | Python SDK | TESTED | `packages/python/tests/` passed 49 Linux cases, including parse, CLI, worker pool and screenshots. See [TEST_REPORT.md](TEST_REPORT.md). |
+| J18 | TypeScript SDK | TESTED | `packages/node/tests/` passed 29 Linux cases, including ESM, CJS, CLI and worker pool. One platform-specific case skipped. See [TEST_REPORT.md](TEST_REPORT.md). |
 | J19 | Rust SDK improvements | IN PROGRESS | `crates/pdfocr/src/lib.rs` and `main.rs` expose library and CLI entry points. Additional improvements need scoped acceptance. |
-| J20 | Browser SDK improvements | IMPLEMENTED | `crates/pdfocr-wasm/` and `packages/wasm/` provide browser/WASM bindings. |
-| J21 | WebAssembly support | IMPLEMENTED | `crates/pdfocr-wasm/` and `packages/wasm/` provide browser/WASM bindings. |
+| J20 | Browser SDK improvements | IN PROGRESS | `packages/wasm/` and `crates/pdfocr-wasm/` provide a browser SDK. Additional Docvanta API improvements remain open. |
+| J21 | WebAssembly support | TESTED | Hosted `ci-wasm.yml` validated web, Node, bundler and browser/edge targets on the audited baseline. See [TEST_REPORT.md](TEST_REPORT.md). |
 | J22 | CLI improvements | IN PROGRESS | `crates/pdfocr/src/lib.rs` and `main.rs` expose library and CLI entry points. Additional improvements need scoped acceptance. |
 | J23 | LangChain integration | NOT STARTED | — |
 | J24 | LlamaIndex integration | NOT STARTED | — |
@@ -380,19 +380,19 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | K08 | Document embeddings | NOT STARTED | — |
 | K09 | Document question answering | NOT STARTED | — |
 | K10 | Vision-language understanding | NOT STARTED | — |
-| K11 | Official GitHub repository | NOT STARTED | — |
-| K12 | Official Hugging Face model link | NOT STARTED | — |
-| K13 | Model architecture | NOT STARTED | — |
-| K14 | Parameter count where published | NOT STARTED | — |
-| K15 | Model size | NOT STARTED | — |
-| K16 | License | NOT STARTED | — |
-| K17 | Commercial usage restrictions | NOT STARTED | — |
+| K11 | Official GitHub repository | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K12 | Official Hugging Face model link | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K13 | Model architecture | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K14 | Parameter count where published | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K15 | Model size | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K16 | License | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K17 | Commercial usage restrictions | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
 | K18 | Training code availability | NOT STARTED | — |
 | K19 | Training dataset availability | NOT STARTED | — |
 | K20 | Evaluation dataset availability | NOT STARTED | — |
-| K21 | Hardware requirements | NOT STARTED | — |
-| K22 | CPU support | NOT STARTED | — |
-| K23 | GPU support | NOT STARTED | — |
+| K21 | Hardware requirements | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K22 | CPU support | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
+| K23 | GPU support | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model-specific evidence and outstanding disclosures. |
 | K24 | Quantization support | NOT STARTED | — |
 | K25 | Fine-tuning support | NOT STARTED | — |
 | K26 | Accuracy benchmarks | NOT STARTED | — |
@@ -406,15 +406,15 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | K34 | Model configuration | IMPLEMENTED | `crates/pdfocr/src/ocr/ocria/` loads and runs the configured ONNX recognition package on CPU. |
 | K35 | Model loading | IMPLEMENTED | `crates/pdfocr/src/ocr/ocria/` loads and runs the configured ONNX recognition package on CPU. |
 | K36 | Model unloading | NOT STARTED | — |
-| K37 | Model fallback | NOT STARTED | — |
-| K38 | Automatic model routing | NOT STARTED | — |
+| K37 | Model fallback | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/mod.rs` routes scripts and retries low-confidence recognition within one model family. General backend routing and fallback remain open. |
+| K38 | Automatic model routing | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/mod.rs` routes scripts and retries low-confidence recognition within one model family. General backend routing and fallback remain open. |
 | K39 | CPU inference | IMPLEMENTED | `crates/pdfocr/src/ocr/ocria/` loads and runs the configured ONNX recognition package on CPU. |
 | K40 | GPU inference | IN PROGRESS | Some adapters in `ocr/` accept GPU settings. Per-model accelerator qualification remains open. |
 | K41 | ONNX integration where appropriate | IMPLEMENTED | `crates/pdfocr/src/ocr/ocria/` loads and runs the configured ONNX recognition package on CPU. |
 | K42 | Model quantization | NOT STARTED | — |
 | K43 | Memory optimization | NOT STARTED | — |
 | K44 | Fine-tuning pipeline | NOT STARTED | — |
-| K45 | Dataset preparation pipeline | NOT STARTED | — |
+| K45 | Dataset preparation pipeline | IN PROGRESS | `scripts/create-dataset.sh` supports evaluation data preparation. Training consent, licensing, splits and leakage checks remain open. |
 | K46 | Evaluation pipeline | IN PROGRESS | `run_benchmarks.sh` and `dataset_eval_utils/` implement parts of a document evaluation harness. Model-specific evaluations remain open. |
 | K47 | Experiment tracking | NOT STARTED | — |
 | K48 | Model regression testing | NOT STARTED | — |
@@ -430,23 +430,23 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | L05 | Parallel document processing | IMPLEMENTED | `packages/python/pdfocr/_pool.py` and `packages/node/src/pool.ts` provide worker processes, concurrency, timeouts and worker replacement. |
 | L06 | Efficient memory management | IN PROGRESS | `crates/pdfocr/src/stages.rs` bounds OCR work in flight. Whole-system resource limits need qualification. |
 | L07 | Lazy loading | NOT STARTED | — |
-| L08 | Streaming document processing | NOT STARTED | — |
-| L09 | Large-document processing | NOT STARTED | — |
+| L08 | Streaming document processing | IN PROGRESS | `crates/pdfocr/src/parser.rs` provides bounded batch sessions over page ranges. Verify end-to-end large-file resource and streaming behavior. |
+| L09 | Large-document processing | IN PROGRESS | `crates/pdfocr/src/parser.rs` provides bounded batch sessions over page ranges. Verify end-to-end large-file resource and streaming behavior. |
 | L10 | Page-level caching | NOT STARTED | — |
 | L11 | Document-level caching | NOT STARTED | — |
 | L12 | Model caching | IMPLEMENTED | Shared with K32. The model store in `crates/pdfocr/src/models.rs` reuses installed packages. |
 | L13 | Incremental processing | NOT STARTED | — |
-| L14 | Duplicate processing avoidance | NOT STARTED | — |
-| L15 | Content-hash-based caching | NOT STARTED | — |
+| L14 | Duplicate processing avoidance | IN PROGRESS | `crates/pdfocr/src/extract.rs` deduplicates image bytes within a parse. Cross-document, persistent result caching remains open. |
+| L15 | Content-hash-based caching | IN PROGRESS | `crates/pdfocr/src/extract.rs` deduplicates image bytes within a parse. Cross-document, persistent result caching remains open. |
 | L16 | Resource-aware scheduling | NOT STARTED | — |
 | L17 | CPU/GPU workload routing | NOT STARTED | — |
 | L18 | Dynamic batch sizing | NOT STARTED | — |
 | L19 | Processing timeouts | IMPLEMENTED | `packages/python/pdfocr/_pool.py` and `packages/node/src/pool.ts` provide worker processes, concurrency, timeouts and worker replacement. |
 | L20 | Worker recovery | IMPLEMENTED | `packages/python/pdfocr/_pool.py` and `packages/node/src/pool.ts` provide worker processes, concurrency, timeouts and worker replacement. |
-| L21 | Automatic retry | NOT STARTED | — |
+| L21 | Automatic retry | IN PROGRESS | `crates/pdfocr/src/ocr/http_simple.rs` retries transient OCR failures. Durable job retry belongs to the service layer. |
 | L22 | Backpressure | IN PROGRESS | `crates/pdfocr/src/stages.rs` bounds OCR work in flight. Whole-system resource limits need qualification. |
-| L23 | Resource usage monitoring | NOT STARTED | — |
-| L24 | Performance profiling | NOT STARTED | — |
+| L23 | Resource usage monitoring | IN PROGRESS | `dataset_eval_utils/src/pdfocr_eval/benchmark.py` measures latency and memory during evaluation. Broader telemetry and profiling remain open. |
+| L24 | Performance profiling | IN PROGRESS | `dataset_eval_utils/src/pdfocr_eval/benchmark.py` measures latency and memory during evaluation. Broader telemetry and profiling remain open. |
 | L25 | Memory leak detection | NOT STARTED | — |
 
 ## M · Production backend and infrastructure
@@ -488,17 +488,17 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 
 | ID | Feature | Status | Evidence or remaining scope |
 |---|---|---|---|
-| N01 | Secure document uploads | NOT STARTED | — |
+| N01 | Secure document uploads | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/serve.rs` caps uploads for the OCR endpoint. Apply validated limits and isolation across document ingress. |
 | N02 | File type validation | IN PROGRESS | `crates/pdfocr/src/conversion.rs` identifies supported input types. Upload policy and validation remain open. |
-| N03 | File size limits | NOT STARTED | — |
+| N03 | File size limits | IN PROGRESS | `crates/pdfocr/src/ocr/ocria/serve.rs` caps uploads for the OCR endpoint. Apply validated limits and isolation across document ingress. |
 | N04 | Malformed PDF detection | IN PROGRESS | `crates/pdfium/src/document.rs` surfaces PDF open errors. Hostile input qualification remains open. |
 | N05 | Sandboxed document processing | NOT STARTED | — |
-| N06 | Protection against malicious document payloads | NOT STARTED | — |
-| N07 | Protection against decompression bombs | NOT STARTED | — |
+| N06 | Protection against malicious document payloads | IN PROGRESS | `crates/pdfocr/src/ocr/image.rs` sets decoder limits in one path. Enforce resource limits for all supported formats and workers. |
+| N07 | Protection against decompression bombs | IN PROGRESS | `crates/pdfocr/src/ocr/image.rs` sets decoder limits in one path. Enforce resource limits for all supported formats and workers. |
 | N08 | Path traversal protection | NOT STARTED | — |
 | N09 | SSRF protection | NOT STARTED | — |
 | N10 | Injection protection | NOT STARTED | — |
-| N11 | Cross-site scripting protection | NOT STARTED | — |
+| N11 | Cross-site scripting protection | IN PROGRESS | `wasm-demo-site/index.html` displays extracted content using text nodes. The production web app still needs security validation. |
 | N12 | CSRF protection where applicable | NOT STARTED | — |
 | N13 | Authentication security | NOT STARTED | — |
 | N14 | Authorization testing | NOT STARTED | — |
@@ -511,11 +511,11 @@ The 443 module rows preserve the order of the product brief. The cross-module co
 | N21 | User-requested document deletion | NOT STARTED | — |
 | N22 | Sensitive information redaction | NOT STARTED | — |
 | N23 | Secrets management | NOT STARTED | — |
-| N24 | Dependency vulnerability scanning | NOT STARTED | — |
+| N24 | Dependency vulnerability scanning | NOT STARTED | `.github/workflows/zizmor.yml` audits workflow configuration. Dependency advisory coverage is a separate deliverable. |
 | N25 | Software bill of materials | NOT STARTED | — |
-| N26 | License compliance verification | NOT STARTED | — |
+| N26 | License compliance verification | IN PROGRESS | See [MODEL_REGISTRY.md](MODEL_REGISTRY.md) for model/code rights distinctions. Automating release-level license and notice checks remains open. |
 | N27 | Secure processing logs | NOT STARTED | — |
-| N28 | Security regression testing | NOT STARTED | — |
+| N28 | Security regression testing | IN PROGRESS | `tests/validate_cli_edges.py` exercises invalid/encrypted inputs. New service and isolation regressions remain open. |
 
 ## Cross-module acceptance contracts
 
@@ -533,7 +533,7 @@ These requirements apply even when an individual operation already works. The ar
 | X08 | Document assistant grounding and abstention | NOT STARTED | For factual answers, return supporting document/page and source region when available. Abstain when the sources cannot substantiate an answer. |
 | X09 | Document prompt-injection resistance | NOT STARTED | Treat document content as untrusted when testing instructions, tool boundaries and disclosure. |
 | X10 | Business extraction approval and privacy | NOT STARTED | Protect sensitive identity records and present field-level uncertainty and human review for consequential decisions. |
-| X11 | Working application controls | NOT STARTED | Each visible platform operation must reach a working backend or local engine. Populate progress and usage from real events. |
+| X11 | Working application controls | IN PROGRESS | The WASM demo parses real documents. Each new product control must reach a working backend or local engine and report real events. |
 | X12 | Shared processing engine across interfaces | IN PROGRESS | Rust, Python, Node and WASM share engine/stage code. New API, MCP, assistant and web interfaces must preserve those semantics. |
 | X13 | Commercial model and dataset qualification | IN PROGRESS | Populate K11–K28 for each evaluated model, record weight/data terms and hardware results, and review before distribution. See [MODEL_REGISTRY.md](MODEL_REGISTRY.md). |
 | X14 | Ocria-nano improvement experiments | NOT STARTED | Evaluate its current CPU pipeline before replacement. Initial training scope is commercially compatible targeted fine-tuning. |
